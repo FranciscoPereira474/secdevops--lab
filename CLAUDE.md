@@ -8,6 +8,8 @@ Projeto de mestrado (LES, Tutorial 10). Três Assignments dependentes entre si: 
 - `lab/course/enunciados/a1-enunciado.md`: enunciado do A1 (fases e pontos).
 - PDFs originais nas mesmas pastas (`lab/course/plano_cadeira/`, `lab/course/enunciados/`), só para confirmar dúvidas.
 
+> **Instruções do upstream não se aplicam.** `.claude/CLAUDE.md`, `AGENTS.md` e `.ai/skills/` vêm do repositório oficial do Juice Shop (são para quem contribui para o Juice Shop). Ignorar, sem apagar. As regras deste lab são só as deste ficheiro.
+
 ## Como trabalhamos
 
 1. **Seguir as fases e os pontos do enunciado, por ordem.** Não avançar trabalho de pontos futuros (nem instalar ferramentas antes de o ponto o pedir).
@@ -15,6 +17,7 @@ Projeto de mestrado (LES, Tutorial 10). Três Assignments dependentes entre si: 
 3. **Desenvolvimento a sério** (código, configs, workflows, JSON do threat model): um agente implementa e outro agente faz review contra o enunciado. Tarefas triviais fazem-se diretamente.
 4. **Evidência para tudo:** screenshots, logs, ficheiros, run IDs. Guardar em `lab/aN/evidence/`.
 5. **Palavras próprias:** o texto que eu escrever para relatórios é rascunho; o utilizador adapta. No ranking de ameaças, o utilizador faz o seu primeiro e só depois vem o do LLM.
+6. **Relatório não se faz aos poucos.** Durante o desenvolvimento, registar em `lab/aN/notas.md` (PT-PT) os pontos importantes para o relatório. O relatório (inglês) só se escreve no fim, a partir das notas, com o utilizador a escolher o que entra.
 
 ## Línguas
 
@@ -39,7 +42,7 @@ secdevops--lab/                  ← clone do Juice Shop (histórico preservado)
     │   ├── plano_cadeira/       ← PDF + MD do plano
     │   └── enunciados/          ← PDF + MD de cada assignment
     ├── threat-model/            ← JSON do Threat Dragon (v1 A1 → v2 A3) + imagem do DFD
-    ├── a1/  report + evidence/
+    ├── a1/  notas.md + evidence/ (relatório só no fim)
     ├── a2/
     └── a3/
 ```
