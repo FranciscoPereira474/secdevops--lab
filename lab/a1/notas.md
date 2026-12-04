@@ -82,3 +82,144 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 ```
 - Pelo loopback responde `200 OK`; pelo IP da rede local (`192.168.1.122`, interface `en0`) a ligação é recusada em 2 ms (nada escuta nessa interface). Prova prática de que a app não está exposta à rede.
 - **Achado lateral para a Phase 2:** a resposta traz `Access-Control-Allow-Origin: *` (CORS aberto a qualquer origem), candidato a ameaça no threat model. Os headers `X-Content-Type-Options: nosniff` e `X-Frame-Options: SAMEORIGIN` são mitigações parciais (MIME sniffing, clickjacking).
+
+## Phase 2
+
+### 2.1 Correr o Threat Dragon
+
+- **Versão escolhida:** desktop app para Mac (Option 1 do enunciado), **Threat Dragon v2.6.2**, instalada via Homebrew (`brew install --cask threat-dragon`).
+- **Porquê a desktop e não Docker:** grava o modelo diretamente em JSON (File → Save) e não obriga a gerir secrets (`config.env` com chaves de encriptação/JWT). Nota: a opção Docker teria sido um bom exemplo de "ficheiro com secrets que nunca deve ser commitado" (liga à Phase 3).
+- **Evidência:** `lab/a1/evidence/p2-1-threat-dragon-running.png` (ecrã inicial, "Logged in as local-user").
+
+### 2.2 Criar o threat model
+
+- Modelo criado na desktop app: título **"Juice Shop Secure Pipeline"**, owner Francisco Pereira. Ficheiro: `lab/threat-model/JuiceShop_Threat_Model.json` (formato Threat Dragon `version: 2.6.2`, estrutura `summary` + `detail.diagrams`).
+- Estado inicial: sem diagramas nem ameaças (`diagrams: []`).
+
+### 2.3 Diagrama (DFD)
+
+- Diagrama único, tipo **STRIDE**: "Juice Shop: Application and Pipeline DFD". Opção escolhida: **um só DFD com a aplicação (obrigatória) + o pipeline planeado** (slide 8 do plano), para cumprir o "DFD, 2 trust boundaries" do plano e ter elementos para ameaças do OWASP Top 10 CI/CD.
+
+### 2.4 Componentes, data flows e trust boundaries
+
+- **Como foi feito:** os elementos foram gerados diretamente no JSON por um agente (formato AntV X6 do Threat Dragon v2.6.2, validado contra o schema oficial V2), revistos por um segundo agente (aprovado) e ajustados visualmente na app pelo utilizador.
+- **Elementos (11):**
+  - Aplicação: `Customer / User` (External Entity), `Web Browser` (Process), `Juice Shop Application` (Process), `Juice Shop Database` (Data Store).
+  - Pipeline: `Developer` (External Entity), `Local Dev Environment` (Process), `GitHub Repository` (Data Store), `GitHub Actions Runner` (Process), `Docker Registry` (Data Store).
+- **Trust boundaries (2):**
+  - `Docker Container Boundary` (App + DB): separa o que corre isolado no container do host e do browser.
+  - `GitHub (CI/CD) Boundary` (Repo + Runner): onde o código sai da máquina do developer e passa para infraestrutura de terceiros (GitHub). É aqui que vivem os riscos do OWASP Top 10 CI/CD.
+- **Data flows (10) com propriedades:**
+
+  | Flow | Origem → Destino | Protocol | Encrypted | Public network |
+  |---|---|---|---|---|
+  | User requests | User → Browser | UI interaction | não | não |
+  | HTTP requests | Browser → Juice Shop | HTTP | **não** | não (só 127.0.0.1) |
+  | HTTP responses | Juice Shop → Browser | HTTP | **não** | não |
+  | Read/write operations | Juice Shop → DB | SQL (Sequelize/SQLite) | não | não |
+  | Retrieved data | DB → Juice Shop | SQL (Sequelize/SQLite) | não | não |
+  | Write code / commit | Developer → Local Dev Env | Local | não | não |
+  | git push | Local Dev Env → GitHub Repo | HTTPS (Git) | sim | sim |
+  | Trigger workflow / checkout | GitHub Repo → Runner | HTTPS | sim | não |
+  | Push image *(planeado)* | Runner → Docker Registry | HTTPS | sim | sim |
+  | Pull image | Docker Registry → Juice Shop | HTTPS | sim | sim |
+
+- **Propriedades relevantes para as ameaças (2.5):** DB `storesCredentials` + não encriptada; GitHub Repository `storesCredentials` (secrets intencionais do Juice Shop: `ctf.key`, chave RSA privada em `lib/insecurity.ts`); Docker Registry e imagens **não assinadas** (`isSigned: false`); Juice Shop `handlesCardPayment`; HTTP sem encriptação; imagem com tag `latest` não fixada.
+- **Nota honesta:** a app corre hoje a imagem do Docker Hub construída pelo upstream (`bkimminich`), não pelo nosso pipeline; o fluxo "Push image" é o **planeado** (A2).
+- **Evidência:** `lab/threat-model/JuiceShop_DFD.png` (export PNG da app, serve também o 2.8) + `lab/threat-model/JuiceShop_Threat_Model.json`. Os flows "git push" e "Push image" aparecem a atravessar a linha da GitHub boundary (cruzam a trust boundary).
+
+### 2.5 Ameaças identificadas
+
+- **10 ameaças** (mínimo 6), escritas no JSON por um agente e revistas por outro (aprovado). Campos: título, tipo STRIDE, descrição (inglês, com referência OWASP), status `Open`. Mitigação (2.6) e severity (`TBD`, 2.7) ficam para depois.
+- **Cobertura:** 5 ameaças do pipeline (riscos OWASP Top 10 CI/CD) + 5 da aplicação (OWASP Top 10). STRIDE: S, T, R, I, E. **D (Denial of service) não está coberto**: decisão consciente, a justificar no relatório se for preciso.
+
+| # | Componente | STRIDE | Ameaça | Referência | Evidência no repo |
+|---|---|---|---|---|---|
+| 1 | GitHub Repository | I | Secret committed to the repository | CICD-SEC-6 | `ctf.key`; chave RSA privada em `lib/insecurity.ts:21` |
+| 2 | flow git push | T | Unreviewed or malicious code pushed to main | CICD-SEC-1 | sem branch protection |
+| 3 | GitHub Actions Runner | E | Poisoned pipeline execution / untrusted actions | CICD-SEC-4/5/8 | — (pipeline ainda por criar) |
+| 4 | flow Pull image | T | Unpinned or tampered container image | CICD-SEC-9 | `docker-compose.yml:3` (`:latest`) |
+| 5 | Juice Shop Application | E | Vulnerable third-party dependencies | CICD-SEC-3; Top 10:2021 A06 | `package.json`: jsonwebtoken 0.4.0 (l.122), express-jwt 0.1.3 (l.109), sanitize-html 1.4.2 (l.135) |
+| 6 | Juice Shop Application | T | SQL injection | Top 10:2021 A03 | `routes/login.ts:34`, `routes/search.ts:23` (concatenação na query) |
+| 7 | Web Browser | I | XSS steals the session token | Top 10:2021 A03 | JWT em `localStorage` / cookie `token` (`login.component.ts:150/153`) |
+| 8 | Customer / User | S | Account impersonation | Top 10:2021 A07 | — |
+| 9 | Juice Shop Database | I | Unauthorized access to stored data | Top 10:2021 A02 | MD5 sem salt: `lib/insecurity.ts:41`, `models/user.ts:73` |
+| 10 | GitHub Repository | R | Unsigned commits and insufficient audit trail | CICD-SEC-10 | — |
+
+- **Restrições do Threat Dragon:** só aceita certos tipos STRIDE por elemento (actor: S/R; store: T/R/I/D; flow: T/I/D; process: todos). Daí, por exemplo, a ameaça de interceção HTTP ter de ficar num flow e o SQLi no processo.
+- **A rever pelo utilizador antes do relatório:** concordar com cada ameaça e conseguir explicá-la por palavras próprias.
+
+### 2.6 Mitigações
+
+- Uma mitigação por ameaça, no campo *Mitigation* do Threat Dragon (inglês). Propostas com ajuda de um LLM (o enunciado permite), revistas e aceites pelo utilizador. Inseridas por um agente e revistas por outro.
+- **Estado de todas as ameaças: `Open`.** Uma mitigação *proposta* não está implementada; só passa a `Mitigated` quando o controlo existir com evidência (ex.: T1 depois da Phase 3). Base para a traceability matrix do A3.
+
+| # | Ameaça | Mitigação (resumo) | Onde aparece no lab |
+|---|---|---|---|
+| T1 | Secret committed | Gitleaks pre-commit + Gitleaks no CI (histórico completo) + push protection; secrets fora do código; rodar secrets expostos | **A1 Phase 3** (hook), **A3 5a** (job CI) |
+| T2 | Código não revisto no main | Branch protection: PR + review + status checks; sem push direto/force push | A3 (gates) |
+| T3 | Poisoned pipeline / actions | Actions fixadas por SHA; `permissions:` mínimas; não correr código de PRs não confiáveis com secrets | **A2** (pinning, `permissions`) |
+| T4 | Imagem sem pinning / adulterada | Digest imutável (ou pelo menos tag de versão) em vez de `latest`; build no nosso pipeline + assinar a nossa imagem e verificar antes de correr (cosign); Trivy antes de correr | **A2** (build + Trivy), **A3** (container gate) |
+| T5 | Dependências vulneráveis | SCA no CI (Dependency-Check, npm audit); atualizar; Dependabot | **A2** (SCA) |
+| T6 | SQL injection | Queries parametrizadas / ORM bindings; validação de input; SAST (Semgrep) | **A2** (SAST), A3 (SAST gate) |
+| T7 | XSS | Output encoding/sanitização; CSP; token em cookie HttpOnly/SameSite | A2 SAST (parcial) |
+| T8 | Account impersonation | Passwords fortes; rate limiting/lockout; MFA; validação JWT correta | — (fora do âmbito do pipeline) |
+| T9 | Acesso aos dados | bcrypt/argon2 com salt; encriptação em repouso; least privilege; tokenização de cartões | — (fora do âmbito do pipeline) |
+| T10 | Commits não assinados / sem auditoria | Commits assinados obrigatórios; audit logs; retenção de logs; alertas | — |
+
+- **Para o A3 (residual risk):** T8, T9 e T10 não têm controlo previsto no lab, ficando como risco residual; T7 só parcialmente coberto (SAST não deteta tudo).
+- **Limitações a saber já (para o A3), apontadas pelo revisor:** em repos **privados** de conta gratuita, branch protection/rulesets não ficam ativas e o GitHub secret scanning/push protection exige plano pago (em repos públicos estão disponíveis). Num projeto de um só developer não se pode aprovar o próprio PR, e os admins contornam a proteção salvo "do not allow bypassing". O audit log completo é de organizações; conta pessoal só tem "security log". Afeta T1, T2 e T10 (mitigações corretas, mas não aplicáveis tal e qual neste repo).
+- **Docker Content Trust (Notary v1)** está a ser descontinuado pela Docker (2025); cosign/Sigstore é a opção atual. A imagem `bkimminich/juice-shop` não parece ser assinada (workflows upstream sem cosign), logo a verificação de assinatura só se aplica a uma imagem construída e assinada por nós.
+
+### 2.7 Ranking do top 3 (Risk = Likelihood × Impact)
+
+- **Escala:** Low / Medium / High = 1 / 2 / 3 → Risk de 1 a 9.
+- **Ordem:** primeiro o ranking do utilizador (passo 1), só depois o do LLM (passo 2), para a comparação ser genuína.
+- **No Threat Dragon:** Score = L×I do ranking do utilizador; Severity derivada (7–9 High, 4–6 Medium, 1–3 Low). O ranking do LLM fica só aqui nas notas.
+
+#### Passo 1: ranking do utilizador (preencher L e I com L / M / H)
+
+| # | Ameaça | Componente | L | I | Risk (L×I) | Justificação (opcional) |
+|---|---|---|---|---|---|---|
+| T1 | Secret committed to the repository | GitHub Repository | | | | |
+| T2 | Unreviewed or malicious code pushed to main | git push | | | | |
+| T3 | Poisoned pipeline execution / untrusted actions | Actions Runner | | | | |
+| T4 | Unpinned or tampered container image | Pull image | | | | |
+| T5 | Vulnerable third-party dependencies | Juice Shop App | | | | |
+| T6 | SQL injection | Juice Shop App | | | | |
+| T7 | XSS steals the session token | Web Browser | | | | |
+| T8 | Account impersonation | Customer / User | | | | |
+| T9 | Unauthorized access to stored data | Juice Shop Database | | | | |
+| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | | | | |
+
+**Top 3 do utilizador:** (por preencher)
+
+#### Passo 2: ranking do LLM (só depois do passo 1)
+
+Num chat novo do Claude (fora de qualquer Project, sem colar a classificação do passo 1), colar o prompt abaixo e guardar a resposta completa aqui (ou em `lab/a1/evidence/`).
+
+```
+I am doing a threat modelling exercise for a university DevSecOps lab.
+
+System: OWASP Juice Shop (an intentionally vulnerable Node.js/Express + Angular web shop with a SQLite database) runs locally in a Docker container, with its port bound to 127.0.0.1 only. The image is pulled from Docker Hub (bkimminich/juice-shop:latest). The source code lives in a private GitHub repository and a GitHub Actions CI/CD pipeline (build + security scans) is planned. A single developer works on it.
+
+Threats:
+T1 GitHub Repository: secret committed to the repository (the code base already contains intentional secrets such as a hardcoded RSA private key).
+T2 git push flow: unreviewed or malicious code pushed directly to main (no branch protection / PR review).
+T3 GitHub Actions Runner: poisoned pipeline execution or untrusted third-party actions (unpinned, broad GITHUB_TOKEN permissions).
+T4 Image pull flow: unpinned (latest) or tampered, unsigned container image.
+T5 Juice Shop Application: vulnerable third-party dependencies (e.g. jsonwebtoken 0.4.0).
+T6 Juice Shop Application: SQL injection in login and search.
+T7 Web Browser: XSS that steals the JWT stored in browser storage.
+T8 Customer/User: account impersonation (weak passwords, credential stuffing, forged tokens).
+T9 Juice Shop Database: unauthorized access to stored data (unsalted MD5 password hashes, unencrypted cards).
+T10 GitHub Repository: unsigned commits and insufficient audit trail.
+
+For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), compute Risk = Likelihood × Impact, and present a table. Then give the top 3 most urgent threats in order, with a short justification for each, and explain how you broke ties.
+```
+
+**Resposta do LLM:** (por colar)
+
+#### Comparação (depois dos dois passos)
+
+(por fazer)
