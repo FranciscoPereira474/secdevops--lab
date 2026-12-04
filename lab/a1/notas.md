@@ -41,3 +41,44 @@
 - **Não existe `docker-compose.example.yml` na raiz** (o enunciado refere-o no ponto 1.5). Existem `docker-compose.test.yml` (raiz, para smoke tests: serviços `sut` + `app`) e `infrastructure/docker-compose.yml` (nginx + juice-shop + redis, marcado como parte de um challenge `vulnerableDockerImageChallenge`). Para o 1.5 usamos o exemplo do enunciado.
 - **Existe um `threat-model.json` do upstream na raiz** (formato Threat Dragon: chaves `summary` e `detail.diagrams`). Não confundir com o nosso modelo, que vai para `lab/threat-model/`.
 - **Branch:** o clone está em `main`; os workflows upstream referem `master`/`develop` em alguns triggers (ex.: `image_actions.yml`, `update-challenges-*.yml`).
+
+### 1.5 Correr a aplicação
+
+- `docker-compose.yml` criado na raiz **igual ao exemplo do enunciado** (não existe `docker-compose.example.yml`, ver 1.4).
+- **Imagem pré-construída do Docker Hub** (`bkimminich/juice-shop:latest`), não o build do nosso `Dockerfile` (isso é o A2). Logo, o que corre localmente não é necessariamente o código do nosso repo.
+- **Tag `latest` não está fixada (pinning):** cada `pull` pode trazer uma imagem diferente. É um problema de reprodutibilidade e de supply chain. Ligar ao pinning do `rev` na Phase 3 e ao pinning de actions no A2. Também é candidato a ameaça no threat model (imagem de terceiros alterada/comprometida).
+- **Port binding `127.0.0.1:3000:3000`:** só a interface de loopback do host fica exposta (base para a reflection do 1.6).
+- **Evidência:** screenshot `lab/a1/evidence/p1-5-juice-shop-localhost.png` (loja a correr; nota: não mostra a barra de endereço) + output de `docker compose ps`:
+  ```
+  NAME         IMAGE                          COMMAND                  SERVICE      CREATED          STATUS          PORTS
+  juice_shop   bkimminich/juice-shop:latest   "/nodejs/bin/node /j…"   juice-shop   19 minutes ago   Up 19 minutes   127.0.0.1:3000->3000/tcp
+  ```
+- **Imagem efetivamente usada** (`docker image inspect`): digest `sha256:bf5cb00387fe6dee800d8171cd99ede78a9096d59aa88875d39ad48e9558148f`, arquitetura `arm64` (Mac Apple Silicon), criada a 2026-11-28, ~119 MB. A tag `latest` resolveu-se para este digest; fixar por digest (`image: bkimminich/juice-shop@sha256:...`) seria a forma mais forte de pinning.
+
+### 1.6 Reflection: porque é que fazemos bind a localhost?
+
+**Resposta (3 linhas, rascunho em PT-PT para adaptar no relatório):**
+
+> O Juice Shop é intencionalmente vulnerável, por isso qualquer pessoa que lhe chegue consegue explorá-lo (SQL injection, acesso a ficheiros, contas, etc.).
+> Ao publicar a porta em `127.0.0.1:3000`, o serviço só fica acessível pela interface de loopback do próprio host; sem o IP, o Docker publicaria em `0.0.0.0` (todas as interfaces) e a app ficaria exposta a toda a rede local (ex.: Wi-Fi da faculdade).
+> É uma aplicação do princípio do menor privilégio / redução da superfície de ataque: o host funciona como trust boundary e só o próprio developer a atravessa.
+
+**Argumentos de apoio:**
+- `127.0.0.1` (loopback) só é alcançável a partir da própria máquina; nenhum pacote vindo da rede chega lá.
+- O default do Docker (`"3000:3000"`) é bind a `0.0.0.0`. As regras de port publishing do Docker podem contornar a firewall do sistema (conhecido em Linux com iptables), por isso não convém confiar só na firewall.
+- Liga à Phase 2: o host / container é uma trust boundary; o bind a localhost decide quem pode atravessá-la.
+- Defense in depth: mesmo numa VM fornecida pela faculdade, outros alunos estão na mesma rede.
+
+**Evidência (teste prático, 2026-12-04):**
+```
+$ curl -I http://127.0.0.1:3000
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+...
+$ curl -I --max-time 5 http://192.168.1.122:3000
+curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't connect to server
+```
+- Pelo loopback responde `200 OK`; pelo IP da rede local (`192.168.1.122`, interface `en0`) a ligação é recusada em 2 ms (nada escuta nessa interface). Prova prática de que a app não está exposta à rede.
+- **Achado lateral para a Phase 2:** a resposta traz `Access-Control-Allow-Origin: *` (CORS aberto a qualquer origem), candidato a ameaça no threat model. Os headers `X-Content-Type-Options: nosniff` e `X-Frame-Options: SAMEORIGIN` são mitigações parciais (MIME sniffing, clickjacking).
