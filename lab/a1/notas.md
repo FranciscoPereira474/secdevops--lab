@@ -130,8 +130,9 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 
 ### 2.5 Ameaças identificadas
 
-- **10 ameaças** (mínimo 6), escritas no JSON por um agente e revistas por outro (aprovado). Campos: título, tipo STRIDE, descrição (inglês, com referência OWASP), status `Open`. Mitigação (2.6) e severity (`TBD`, 2.7) ficam para depois.
-- **Cobertura:** 5 ameaças do pipeline (riscos OWASP Top 10 CI/CD) + 5 da aplicação (OWASP Top 10). STRIDE: S, T, R, I, E. **D (Denial of service) não está coberto**: decisão consciente, a justificar no relatório se for preciso.
+- **11 ameaças** (mínimo 6), escritas no JSON por um agente e revistas por outro (aprovado). A T11 (DoS) foi acrescentada depois, por decisão do utilizador, para cobrir o STRIDE completo. Campos: título, tipo STRIDE, descrição (inglês, com referência OWASP), status `Open`. Mitigação no 2.6; severity (`TBD`) só no 2.7.
+- **Cobertura:** 5 ameaças do pipeline (riscos OWASP Top 10 CI/CD) + 6 da aplicação (OWASP Top 10). STRIDE completo: S, T, R, I, D, E.
+- **Tampering na BD:** não há ameaça própria; o impacto de tampering na BD está coberto pela T6 (SQLi, colocada no process porque é aí que está a falha). Decisão do utilizador: referir isto no relatório em vez de duplicar a ameaça.
 
 | # | Componente | STRIDE | Ameaça | Referência | Evidência no repo |
 |---|---|---|---|---|---|
@@ -145,6 +146,7 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 | 8 | Customer / User | S | Account impersonation | Top 10:2021 A07 | — |
 | 9 | Juice Shop Database | I | Unauthorized access to stored data | Top 10:2021 A02 | MD5 sem salt: `lib/insecurity.ts:41`, `models/user.ts:73` |
 | 10 | GitHub Repository | R | Unsigned commits and insufficient audit trail | CICD-SEC-10 | — |
+| 11 | Juice Shop Application | D | Denial of service through resource-exhausting requests | Top 10:2021 A04/A05 | upload XML/YAML em `routes/fileUpload.ts` (l.64, 80, 103–121; existem os desafios `xxeDosChallenge` l.86–89 e `yamlBombChallenge` l.119–121); o limite de upload (`server.ts:732`, 200 KB) não trava bombs porque crescem só no parse; rate limiting só em alguns endpoints (`server.ts:373`, 489–502); sem limites de CPU/memória no `docker-compose.yml` |
 
 - **Restrições do Threat Dragon:** só aceita certos tipos STRIDE por elemento (actor: S/R; store: T/R/I/D; flow: T/I/D; process: todos). Daí, por exemplo, a ameaça de interceção HTTP ter de ficar num flow e o SQLi no processo.
 - **A rever pelo utilizador antes do relatório:** concordar com cada ameaça e conseguir explicá-la por palavras próprias.
@@ -166,8 +168,9 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 | T8 | Account impersonation | Passwords fortes; rate limiting/lockout; MFA; validação JWT correta | — (fora do âmbito do pipeline) |
 | T9 | Acesso aos dados | bcrypt/argon2 com salt; encriptação em repouso; least privilege; tokenização de cartões | — (fora do âmbito do pipeline) |
 | T10 | Commits não assinados / sem auditoria | Commits assinados obrigatórios; audit logs; retenção de logs; alertas | — |
+| T11 | DoS por pedidos que esgotam recursos | Limitar/rejeitar uploads XML/YAML (sem entity expansion, tamanho, profundidade, timeout); rate limiting global e limite de tamanho de pedidos; limites de CPU/memória no container (a restart policy já existe); monitorizar disponibilidade | — (fora do âmbito do pipeline; os limites do container podiam ir no `docker-compose.yml`) |
 
-- **Para o A3 (residual risk):** T8, T9 e T10 não têm controlo previsto no lab, ficando como risco residual; T7 só parcialmente coberto (SAST não deteta tudo).
+- **Para o A3 (residual risk):** T8, T9, T10 e T11 não têm controlo previsto no lab, ficando como risco residual; T7 só parcialmente coberto (SAST não deteta tudo).
 - **Limitações a saber já (para o A3), apontadas pelo revisor:** em repos **privados** de conta gratuita, branch protection/rulesets não ficam ativas e o GitHub secret scanning/push protection exige plano pago (em repos públicos estão disponíveis). Num projeto de um só developer não se pode aprovar o próprio PR, e os admins contornam a proteção salvo "do not allow bypassing". O audit log completo é de organizações; conta pessoal só tem "security log". Afeta T1, T2 e T10 (mitigações corretas, mas não aplicáveis tal e qual neste repo).
 - **Docker Content Trust (Notary v1)** está a ser descontinuado pela Docker (2025); cosign/Sigstore é a opção atual. A imagem `bkimminich/juice-shop` não parece ser assinada (workflows upstream sem cosign), logo a verificação de assinatura só se aplica a uma imagem construída e assinada por nós.
 
@@ -191,6 +194,7 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 | T8 | Account impersonation | Customer / User | | | | |
 | T9 | Unauthorized access to stored data | Juice Shop Database | | | | |
 | T10 | Unsigned commits and insufficient audit trail | GitHub Repository | | | | |
+| T11 | Denial of service through resource-exhausting requests | Juice Shop App | | | | |
 
 **Top 3 do utilizador:** (por preencher)
 
@@ -214,6 +218,7 @@ T7 Web Browser: XSS that steals the JWT stored in browser storage.
 T8 Customer/User: account impersonation (weak passwords, credential stuffing, forged tokens).
 T9 Juice Shop Database: unauthorized access to stored data (unsalted MD5 password hashes, unencrypted cards).
 T10 GitHub Repository: unsigned commits and insufficient audit trail.
+T11 Juice Shop Application: denial of service through resource-exhausting requests (XML entity expansion and YAML bomb uploads, request floods; rate limiting only on a few endpoints, no container resource limits).
 
 For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), compute Risk = Likelihood × Impact, and present a table. Then give the top 3 most urgent threats in order, with a short justification for each, and explain how you broke ties.
 ```
