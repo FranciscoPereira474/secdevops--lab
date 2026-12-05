@@ -1,0 +1,22 @@
+# Phase 3.4 — hook test with a clean commit
+# The commit itself was made through VS Code (no terminal output):
+#   4a950e149 feat: Testing gitleaks functionalities   (.pre-commit-config.yaml, 5 insertions)
+# Hook run manually afterwards in the terminal:
+
+$ pre-commit run gitleaks --files .pre-commit-config.yaml --verbose
+Detect hardcoded secrets.................................................Passed
+- hook id: gitleaks
+- duration: 0.02s
+
+○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+4:27PM INF 0 commits scanned.
+4:27PM INF scanned ~0 bytes (0) in 14.2ms
+4:27PM INF no leaks found
+
+$ git log --oneline -1
+4a950e149 (HEAD -> main) feat: Testing gitleaks functionalities

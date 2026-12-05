@@ -282,3 +282,56 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
 - **Diagrama:** `lab/threat-model/JuiceShop_DFD.png`, exportado da app com o layout final. O export PNG **não mostra a cor vermelha** dos elementos com ameaças abertas; o diagrama dentro do report mostra.
 - **Report do Threat Dragon:** `lab/a1/evidence/p2-8-threat-dragon-report.pdf` (7 páginas): executive summary (11 ameaças, 0 mitigated, 4 High / 6 Medium / 1 Low), diagrama com os elementos ameaçados a vermelho e a lista de ameaças por elemento com descrição, mitigação, severity e score. Bom para anexo do relatório.
 - **Incidente a lembrar (não necessariamente para o relatório):** gravar na app um modelo aberto antes de o JSON ser alterado fora dela substitui o ficheiro e perdeu as ameaças uma vez. Recuperado a partir do Git. Lição: fazer Reload antes de gravar, e versionar o modelo.
+
+## Phase 3
+
+### 3.1 Instalar o pre-commit
+
+- Instalado com `brew install pre-commit` (pre-commit **4.7.0**). O enunciado indica `apt` (Linux) ou `pip`; no macOS o `brew` é o equivalente do `apt`, e o `pip install` global é bloqueado pelo Python do Homebrew (PEP 668, "externally managed environment").
+- O Gitleaks **não** foi instalado à parte: o hook descarrega-o e compila-o na primeira execução (ambiente isolado em `~/.cache/pre-commit`).
+
+### 3.2 Configurar o Gitleaks
+
+- `.pre-commit-config.yaml` na raiz do repo, igual ao do enunciado (hook oficial, `rev: v8.28.0`).
+
+### 3.3 Instalar o hook e explicar o config
+
+- `pre-commit install` → `pre-commit installed at .git/hooks/pre-commit`. O ficheiro gerado é um script que o Git corre antes de criar cada commit; chama o pre-commit com `--config=.pre-commit-config.yaml --hook-type=pre-commit`. Se algum hook falhar, o commit é cancelado.
+- **Nota:** `.git/hooks/` não é versionado. O config vai para o repo, mas cada clone tem de correr `pre-commit install` (relevante para a discussão do 3.7).
+
+**Keys do config (rascunho, a adaptar):**
+
+| Key | O que é |
+|---|---|
+| `repos` | Lista de repositórios de onde vêm hooks. Cada item da lista (o `-`) é uma fonte de hooks; pode haver várias. |
+| `repo` | URL do repositório Git que publica o hook. Aqui é o repositório oficial do Gitleaks, que tem um ficheiro `.pre-commit-hooks.yaml` a definir os hooks que disponibiliza (comando a correr, linguagem, etc.). |
+| `rev` | A versão (tag ou commit) **do repositório do hook** (o do Gitleaks), não a do framework pre-commit (essa é a 4.7.0, instalada pelo brew). Aqui `v8.28.0`: o pre-commit faz checkout exatamente dessa revisão e compila/instala o Gitleaks a partir dela. |
+| `hooks` | Lista dos hooks desse repositório que queremos ativar (um repositório pode oferecer vários). |
+| `id` | Identificador do hook a ativar, tal como está definido no `.pre-commit-hooks.yaml` do repositório: `gitleaks`. Na v8.28.0 esse ficheiro define 3 hooks (`gitleaks`, que compila com Go; `gitleaks-docker`; `gitleaks-system`, que usa um binário já instalado). O `gitleaks` corre `gitleaks git --pre-commit --redact --staged --verbose`: analisa só as alterações em stage e esconde (redact) o valor do secret no output. |
+
+**Porque é que o `rev` está pinned (fixo numa versão):**
+- **Reprodutibilidade:** todos os developers (e todas as execuções) correm a mesma versão do Gitleaks, com as mesmas regras. O resultado do hook não muda de um dia para o outro sem ninguém ter mudado nada.
+- **Supply chain:** o hook é código de terceiros que corre na máquina do developer a cada commit, com as permissões dele (acesso a chaves SSH, tokens, código). Se o `rev` fosse um ramo (ex.: `master`), cada instalação nova (clone novo, cache limpa, `autoupdate`) iria buscar o que lá estivesse nesse momento: se o repositório do Gitleaks fosse comprometido, o código malicioso passava a correr nas máquinas dos developers sem ninguém mudar nada no nosso repo; e um bug podia pôr o hook a deixar passar secrets sem aviso. Além disso, developers diferentes podiam ter versões diferentes. É o mesmo princípio das ameaças T3 e T5 (CICD-SEC-3/8): dependências de terceiros fixas e atualizadas de forma deliberada.
+- **Atualizações controladas:** mudar de versão passa a ser uma alteração explícita ao config (ex.: `pre-commit autoupdate`), revista e commitada como qualquer outra.
+- **Limitação:** uma tag Git é só um nome que aponta para um commit. Quem controla o repositório de origem (o dono, ou um atacante com acesso) pode apagar a tag `v8.28.0` e criá-la de novo a apontar para outro commit. O SHA do commit é um hash do conteúdo: mudar o código muda o SHA, por isso é imutável. Para pinning imutável usa-se o SHA (`pre-commit autoupdate --freeze` escreve o SHA com a tag em comentário). Caso real: tj-actions/changed-files (março 2025), em que os atacantes moveram as tags de uma GitHub Action para um commit malicioso. É a mesma ideia da T4 (tag `latest` vs digest da imagem). Ficámos com a tag do enunciado.
+
+### 3.4 Testar o hook (commit limpo)
+
+- Commit `4a950e149 feat: Testing gitleaks functionalities` (só o `.pre-commit-config.yaml`), feito pelo VS Code, sem output no terminal. O hook correu: o commit foi criado e o pre-commit construiu o ambiente do Gitleaks v8.28.0 em `~/.cache/pre-commit`.
+- Evidência em terminal: `pre-commit run gitleaks --files .pre-commit-config.yaml --verbose` → **Passed**, "no leaks found" (`lab/a1/evidence/p3-4-hook-passed.txt`).
+- **Detalhe técnico:** o output diz "0 commits scanned, ~0 bytes", porque o hook corre `gitleaks git --pre-commit --staged` e só analisa o que está em **stage**; nessa altura não havia nada. Sem `--files`, o `pre-commit run` dá "Skipped (no files to check)".
+- **Ou seja:** o hook só vê as alterações do commit que se está a fazer, não o repositório inteiro nem o histórico. Os secrets intencionais que já existem no Juice Shop (`ctf.key`, chave RSA em `lib/insecurity.ts`) **não** são detetados por este controlo. Isso fica para o Gitleaks no CI com o histórico completo (A3, 5a).
+
+### 3.5 Teste com um secret falso
+
+- `test-secret.txt` com `AWS_ACCESS_KEY_ID = "AKIAQWERTY**********"` (valor do enunciado, inventado). `git commit -m "test: fake secret"` → hook **Failed** (exit code 1), **commit bloqueado** (o `git log` continua em `4a950e149`).
+- **Regra que disparou:** `aws-access-token` (formato de AWS Access Key ID: prefixo `AKIA` + 16 caracteres maiúsculos/dígitos). Entropy 3.98. O secret aparece como `REDACTED` por causa do `--redact` (o próprio output do hook não expõe o valor). Também identifica ficheiro e linha (`test-secret.txt`, linha 1) e um fingerprint (`test-secret.txt:aws-access-token:1`), que é o que se usaria num `.gitleaksignore` para aceitar um falso positivo.
+- **Detetado à primeira:** não foi preciso mudar o valor. O Gitleaks ignora keys de documentação conhecidas (ex.: a `AKIAIOSFODNN7EXAMPLE` da AWS, que tem "EXAMPLE"); o valor do enunciado não está nessa lista e tem entropia suficiente.
+- Evidência: screenshot + `lab/a1/evidence/p3-5-fake-secret-blocked.txt`.
+
+### 3.6 Limpar o ficheiro de teste
+
+- `git rm --cached test-secret.txt` (tira do stage) + `rm test-secret.txt` (apaga). `git status` sem o ficheiro.
+- O enunciado pede depois o commit "normal" do `.pre-commit-config.yaml`, mas esse ficheiro **já tinha sido commitado no 3.4** (`4a950e149`) e não mudou. Por isso o commit normal deste ponto foi o das notas e evidências da Phase 3, feito no terminal: o hook correu e deu **Passed** (sem secrets, o commit passa).
+- **Observação (falso positivo real):** a primeira tentativa desse commit foi **bloqueada**: as notas e a evidência do 3.5 tinham a key falsa escrita por extenso (`notas.md:327`, `p3-5-fake-secret-blocked.txt:3`, regra `aws-access-token`). O Gitleaks não distingue uma key inventada em documentação de uma real: vê o formato e bloqueia. Opções consideradas: mascarar o valor, `.gitleaksignore` com os fingerprints, ou comentário `gitleaks:allow`. Decisão: **mascarar** (`AKIAQWERTY**********`), para o valor não entrar no histórico; o `.gitleaksignore` usa fingerprints com número de linha (partem quando o ficheiro muda) e a afinação do Gitleaks é matéria do A3.
+- **Para o A3:** a key falsa **já está no histórico** através da transcrição do enunciado (`lab/course/enunciados/a1-enunciado.md`, commit `f80e61e14`). O hook não a apanhou porque esse commit foi feito antes de o hook existir. O Gitleaks no CI com histórico completo vai encontrá-la: classificar como falso positivo (credencial inventada do enunciado).
