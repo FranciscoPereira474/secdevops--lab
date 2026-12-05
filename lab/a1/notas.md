@@ -327,11 +327,29 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
 - `test-secret.txt` com `AWS_ACCESS_KEY_ID = "AKIAQWERTY**********"` (valor do enunciado, inventado). `git commit -m "test: fake secret"` → hook **Failed** (exit code 1), **commit bloqueado** (o `git log` continua em `4a950e149`).
 - **Regra que disparou:** `aws-access-token` (formato de AWS Access Key ID: prefixo `AKIA` + 16 caracteres maiúsculos/dígitos). Entropy 3.98. O secret aparece como `REDACTED` por causa do `--redact` (o próprio output do hook não expõe o valor). Também identifica ficheiro e linha (`test-secret.txt`, linha 1) e um fingerprint (`test-secret.txt:aws-access-token:1`), que é o que se usaria num `.gitleaksignore` para aceitar um falso positivo.
 - **Detetado à primeira:** não foi preciso mudar o valor. O Gitleaks ignora keys de documentação conhecidas (ex.: a `AKIAIOSFODNN7EXAMPLE` da AWS, que tem "EXAMPLE"); o valor do enunciado não está nessa lista e tem entropia suficiente.
-- Evidência: screenshot + `lab/a1/evidence/p3-5-fake-secret-blocked.txt`.
+- Evidência: screenshot `lab/a1/evidence/p3-5-fake-secret-blocked.png` (teste repetido para a captura, mesmo resultado) + output `lab/a1/evidence/p3-5-fake-secret-blocked.txt`.
 
 ### 3.6 Limpar o ficheiro de teste
 
 - `git rm --cached test-secret.txt` (tira do stage) + `rm test-secret.txt` (apaga). `git status` sem o ficheiro.
-- O enunciado pede depois o commit "normal" do `.pre-commit-config.yaml`, mas esse ficheiro **já tinha sido commitado no 3.4** (`4a950e149`) e não mudou. Por isso o commit normal deste ponto foi o das notas e evidências da Phase 3, feito no terminal: o hook correu e deu **Passed** (sem secrets, o commit passa).
+- O enunciado pede depois o commit "normal" do `.pre-commit-config.yaml`, mas esse ficheiro **já tinha sido commitado no 3.4** (`4a950e149`) e não mudou. Por isso o commit normal deste ponto foi o das notas e evidências da Phase 3, feito no terminal: o hook correu e deu **Passed** (sem secrets, o commit passa): commit `aa729d354`, evidência `lab/a1/evidence/p3-6-commit-passed.txt`.
 - **Observação (falso positivo real):** a primeira tentativa desse commit foi **bloqueada**: as notas e a evidência do 3.5 tinham a key falsa escrita por extenso (`notas.md:327`, `p3-5-fake-secret-blocked.txt:3`, regra `aws-access-token`). O Gitleaks não distingue uma key inventada em documentação de uma real: vê o formato e bloqueia. Opções consideradas: mascarar o valor, `.gitleaksignore` com os fingerprints, ou comentário `gitleaks:allow`. Decisão: **mascarar** (`AKIAQWERTY**********`), para o valor não entrar no histórico; o `.gitleaksignore` usa fingerprints com número de linha (partem quando o ficheiro muda) e a afinação do Gitleaks é matéria do A3.
 - **Para o A3:** a key falsa **já está no histórico** através da transcrição do enunciado (`lab/course/enunciados/a1-enunciado.md`, commit `f80e61e14`). O hook não a apanhou porque esse commit foi feito antes de o hook existir. O Gitleaks no CI com histórico completo vai encontrá-la: classificar como falso positivo (credencial inventada do enunciado).
+
+### 3.7 Discussão: como o controlo pode ser contornado ou falhar, e o controlo do lado do servidor
+
+*(Rascunho, a adaptar por palavras próprias.)*
+
+**Duas formas de contornar ou falhar:**
+1. **`git commit --no-verify`** (ou `-n`): o Git salta todos os hooks, e o Gitleaks nem corre. Basta um developer com pressa ou que ache que o finding é um falso positivo. O pre-commit também permite desligar só este hook com `SKIP=gitleaks`.
+2. **Clone novo sem `pre-commit install`:** o `.pre-commit-config.yaml` está no repo, mas o hook vive em `.git/hooks/`, que **não** é versionado (3.3). Um clone novo, outra máquina, um colega novo ou um commit feito pela interface web do GitHub não passam pelo hook. O controlo depende de cada developer o instalar.
+
+**Limitações de deteção, observadas neste lab:**
+- O hook só analisa as alterações em **stage** (3.4). Secrets que já estavam no histórico (os intencionais do Juice Shop e a key falsa na transcrição do enunciado, 3.6) nunca são apanhados por ele.
+- A deteção é por regras e entropia: um secret num formato desconhecido, ou com pouca entropia, passa sem aviso; keys de exemplo conhecidas são ignoradas de propósito. E ao contrário: documentação com uma key falsa por extenso foi bloqueada (falso positivo, 3.6).
+
+**Segundo controlo, do lado do servidor:**
+- **Job de Gitleaks no GitHub Actions**, em cada push e pull request, com o **histórico completo** (`actions/checkout` com `fetch-depth: 0`). Corre no servidor: não depende da máquina do developer, não se salta com `--no-verify` e apanha secrets antigos. É o job do A3 (5a); com o resultado a falhar o pipeline, passa a ser um gate.
+- **Limite:** o job no CI deteta o secret só **depois** do push, quando ele já está no GitHub; o secret tem de ser rodado (invalidado e substituído), não basta apagá-lo.
+- **Alternativa que bloqueia antes de o push ser aceite:** GitHub **push protection / secret scanning**, e uma **branch protection** que obrigue o check do Gitleaks a passar antes do merge. Num repo privado de conta gratuita nenhuma das duas está disponível (2.6); num repo público sim.
+- **Defesa em profundidade:** o hook local apanha cedo e barato (shift left); o job no servidor garante que, quando o hook falha ou é contornado, o secret é detetado mesmo assim.

@@ -1,0 +1,9 @@
+# Phase 3.6 — normal commit after removing the fake secret (and masking it in the notes/evidence)
+
+$ git add lab/
+$ git commit -m "docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook"
+Detect hardcoded secrets.................................................Passed
+[main aa729d354] docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook
+ 3 files changed, 111 insertions(+)
+ create mode 100644 lab/a1/evidence/p3-4-hook-passed.txt
+ create mode 100644 lab/a1/evidence/p3-5-fake-secret-blocked.txt
