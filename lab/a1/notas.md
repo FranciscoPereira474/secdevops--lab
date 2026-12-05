@@ -274,3 +274,11 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
   - Na T1 recomenda "GitHub push protection and secret scanning": num repo privado de conta gratuita não estão disponíveis (ver 2.6). Gitleaks (pre-commit e CI) é a alternativa que o lab usa.
   - CVE-2015-9235 e o caso tj-actions estão corretos; a app serve de facto a chave pública (`encryptionkeys/`).
 - **Conclusão (rascunho):** o LLM foi útil para apanhar encadeamentos (T5→T8, T6→T9) e incidentes reais, e para separar o secret concreto do tipo de ameaça; o grupo foi mais conservador nas ameaças do pipeline ainda inexistente e no Impact potencial. O LLM também fez afirmações imprecisas, por isso a decisão final fica com o grupo.
+
+
+### 2.8 Exportar o modelo (JSON) e o diagrama (imagem)
+
+- **Modelo:** `lab/threat-model/JuiceShop_Threat_Model.json` (nome do exemplo do enunciado). Valida contra o schema v2 do Threat Dragon 2.6.2. 11 ameaças, todas `Open`, com mitigação, Score e Severity (4 High, 6 Medium, 1 Low). É este o ficheiro entregue com o PDF.
+- **Diagrama:** `lab/threat-model/JuiceShop_DFD.png`, exportado da app com o layout final. O export PNG **não mostra a cor vermelha** dos elementos com ameaças abertas; o diagrama dentro do report mostra.
+- **Report do Threat Dragon:** `lab/a1/evidence/p2-8-threat-dragon-report.pdf` (7 páginas): executive summary (11 ameaças, 0 mitigated, 4 High / 6 Medium / 1 Low), diagrama com os elementos ameaçados a vermelho e a lista de ameaças por elemento com descrição, mitigação, severity e score. Bom para anexo do relatório.
+- **Incidente a lembrar (não necessariamente para o relatório):** gravar na app um modelo aberto antes de o JSON ser alterado fora dela substitui o ficheiro e perdeu as ameaças uma vez. Recuperado a partir do Git. Lição: fazer Reload antes de gravar, e versionar o modelo.
