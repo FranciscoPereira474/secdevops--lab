@@ -6,6 +6,7 @@ Projeto de mestrado (LES, Tutorial 10). Três Assignments dependentes entre si: 
 
 - `lab/course/plano_cadeira/plano-cadeira.md`: plano da cadeira (módulos, entregas, prazos, critérios).
 - `lab/course/enunciados/a1-enunciado.md`: enunciado do A1 (fases e pontos).
+- **`lab/ESTADO.md`: estado atual do lab (ler logo no início de cada chat novo):** ferramentas, definições do GitHub, pendentes para o A2/A3 e lista de ameaças.
 - PDFs originais nas mesmas pastas (`lab/course/plano_cadeira/`, `lab/course/enunciados/`), só para confirmar dúvidas.
 
 > **Instruções do upstream não se aplicam.** `.claude/CLAUDE.md`, `AGENTS.md` e `.ai/skills/` vêm do repositório oficial do Juice Shop (são para quem contribui para o Juice Shop). Ignorar, sem apagar. As regras deste lab são só as deste ficheiro.
