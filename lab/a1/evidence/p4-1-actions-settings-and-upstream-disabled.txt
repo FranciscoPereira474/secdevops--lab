@@ -1,0 +1,67 @@
+# Phase 4.1 — GitHub Actions re-enabled with restricted settings; upstream Juice Shop workflows disabled
+# 2026-12-05 17:08 WET
+
+$ gh api repos/FranciscoPereira474/secdevops--lab/actions/permissions
+{"enabled":true,"allowed_actions":"selected","selected_actions_url":"https://api.github.com/repositories/1482020382/actions/permissions/selected-actions","sha_pinning_required":false}
+$ gh api repos/FranciscoPereira474/secdevops--lab/actions/permissions/selected-actions
+{"github_owned_allowed":false,"patterns_allowed":["actions/checkout@*","actions/upload-artifact@*","actions/download-artifact@*"],"verified_allowed":false}
+$ gh api repos/FranciscoPereira474/secdevops--lab/actions/permissions/workflow
+{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}
+$ gh run list (runs before any push)
+(end)
+
+$ gh workflow list --all   # before
+CI/CD Pipeline	active	439849817
+CodeQL Scan	active	439849829
+Floating Dependency Compatibility	active	439849831
+Release Bundle Analysis	active	439849833
+Compress images	active	439849834
+Issue Compliance Check	active	439849837
+Let me lint:fix that for you	active	439849838
+Lock Threads	active	439849840
+PR Compliance Check	active	439849842
+Automatic Rebase	active	439849845
+Release Pipeline	active	439849847
+Close stale issues and PR	active	439849849
+Update challenges in Companion Guide	active	439849850
+Update challenges on owasp.org/www-project-juice-shop (legacy)	active	439849852
+Update challenges on owasp-juice.shop	active	439849854
+Update news on owasp.org/www-project-juice-shop (legacy)	active	439849855
+Update news on owasp-juice.shop	active	439849857
+
+$ gh workflow disable 439849817
+$ gh workflow disable 439849829
+$ gh workflow disable 439849831
+$ gh workflow disable 439849833
+$ gh workflow disable 439849834
+$ gh workflow disable 439849837
+$ gh workflow disable 439849838
+$ gh workflow disable 439849840
+$ gh workflow disable 439849842
+$ gh workflow disable 439849845
+$ gh workflow disable 439849847
+$ gh workflow disable 439849849
+$ gh workflow disable 439849850
+$ gh workflow disable 439849852
+$ gh workflow disable 439849854
+$ gh workflow disable 439849855
+$ gh workflow disable 439849857
+
+$ gh workflow list --all   # after
+CI/CD Pipeline	disabled_manually	439849817
+CodeQL Scan	disabled_manually	439849829
+Floating Dependency Compatibility	disabled_manually	439849831
+Release Bundle Analysis	disabled_manually	439849833
+Compress images	disabled_manually	439849834
+Issue Compliance Check	disabled_manually	439849837
+Let me lint:fix that for you	disabled_manually	439849838
+Lock Threads	disabled_manually	439849840
+PR Compliance Check	disabled_manually	439849842
+Automatic Rebase	disabled_manually	439849845
+Release Pipeline	disabled_manually	439849847
+Close stale issues and PR	disabled_manually	439849849
+Update challenges in Companion Guide	disabled_manually	439849850
+Update challenges on owasp.org/www-project-juice-shop (legacy)	disabled_manually	439849852
+Update challenges on owasp-juice.shop	disabled_manually	439849854
+Update news on owasp.org/www-project-juice-shop (legacy)	disabled_manually	439849855
+Update news on owasp-juice.shop	disabled_manually	439849857

@@ -353,3 +353,15 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
 - **Limite:** o job no CI deteta o secret só **depois** do push, quando ele já está no GitHub; o secret tem de ser rodado (invalidado e substituído), não basta apagá-lo.
 - **Alternativa que bloqueia antes de o push ser aceite:** GitHub **push protection / secret scanning**, e uma **branch protection** que obrigue o check do Gitleaks a passar antes do merge. Num repo privado de conta gratuita nenhuma das duas está disponível (2.6); num repo público sim.
 - **Defesa em profundidade:** o hook local apanha cedo e barato (shift left); o job no servidor garante que, quando o hook falha ou é contornado, o secret é detetado mesmo assim.
+
+## Phase 4
+
+### 4.1 Preparar o GitHub Actions
+
+- **Contexto:** as Actions estavam desligadas no repo desde a Phase 1, para os 17 workflows do upstream (Juice Shop) não correrem. Ao reativar, o próximo push disparava pelo menos `ci.yml` (testes pesados, gasta minutos: repo privado gratuito tem 2000 min/mês), `codeql-analysis.yml` e `lint-fixer.yml` (corre em qualquer push e **faz commits de correções de lint no repo**, com token de escrita).
+- **Settings → Actions → General** (feito pelo utilizador, confirmado via API):
+  - Actions permissions: **só actions selecionadas**: `actions/checkout@*, actions/upload-artifact@*, actions/download-artifact@*` (sem "actions created by GitHub" nem "verified creators"). Qualquer workflow que use outra action falha no primeiro step. É uma mitigação da **T3** ("restrict allowed actions in the repository settings"). No A2 alarga-se a lista ao que for preciso.
+  - Workflow permissions: **read** por defeito; Actions não podem criar nem aprovar PRs.
+- **Workflows do upstream:** os 17 desativados com `gh workflow disable` (estado `disabled_manually`), **antes** de qualquer push. Os ficheiros ficam no repo (decisão: não apagar), e é reversível com `gh workflow enable`. Nenhum run aconteceu antes disto.
+- Evidência: `lab/a1/evidence/p4-1-actions-settings-and-upstream-disabled.txt` (definições em JSON, lista antes/depois, `gh run list` vazio).
+- **Para o A2:** o upstream já tem um `ci.yml`; o A2 pede o nosso `ci.yml`. Decidir nessa altura (substituir, renomear, mover).
