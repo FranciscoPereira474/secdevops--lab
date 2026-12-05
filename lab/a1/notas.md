@@ -130,7 +130,7 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 
 ### 2.5 Ameaças identificadas
 
-- **11 ameaças** (mínimo 6), escritas no JSON por um agente e revistas por outro (aprovado). A T11 (DoS) foi acrescentada depois, por decisão do utilizador, para cobrir o STRIDE completo. Campos: título, tipo STRIDE, descrição (inglês, com referência OWASP), status `Open`. Mitigação no 2.6; severity (`TBD`) só no 2.7.
+- **11 ameaças** (mínimo 6), escritas no JSON por um agente e revistas por outro (aprovado). A T11 (DoS) foi acrescentada depois, por decisão do utilizador, para cobrir o STRIDE completo. Campos: título, tipo STRIDE, descrição (inglês, com referência OWASP), status `Open`. Mitigação no 2.6; Score e Severity preenchidos no 2.7 (ranking do grupo).
 - **Cobertura:** 5 ameaças do pipeline (riscos OWASP Top 10 CI/CD) + 6 da aplicação (OWASP Top 10). STRIDE completo: S, T, R, I, D, E.
 - **Tampering na BD:** não há ameaça própria; o impacto de tampering na BD está coberto pela T6 (SQLi, colocada no process porque é aí que está a falha). Decisão do utilizador: referir isto no relatório em vez de duplicar a ameaça.
 
@@ -176,27 +176,39 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 
 ### 2.7 Ranking do top 3 (Risk = Likelihood × Impact)
 
-- **Escala:** Low / Medium / High = 1 / 2 / 3 → Risk de 1 a 9.
-- **Ordem:** primeiro o ranking do utilizador (passo 1), só depois o do LLM (passo 2), para a comparação ser genuína.
-- **No Threat Dragon:** Score = L×I do ranking do utilizador; Severity derivada (7–9 High, 4–6 Medium, 1–3 Low). O ranking do LLM fica só aqui nas notas.
+- **Escala:** Low / Medium / High = 1 / 2 / 3 → Risk = L×I, de 1 a 9.
+- **Matriz de risco 3×3 (a que o grupo usa):** os números só traduzem a matriz qualitativa. 6–9 = **High** (M×H, H×M, H×H); 3–4 = **Medium** (L×H, H×L, M×M); 1–2 = **Low** (L×L, L×M, M×L). A regra inicial (7–9 High) foi substituída por esta, porque com 1/2/3 os produtos possíveis são só 1, 2, 3, 4, 6, 9 e só H×H chegava a High.
+- **Limitação a referir no relatório:** a matriz junta casos diferentes no mesmo nível. Ex.: T3/T8 (raro mas grave, L×H) e T10 (frequente mas pouco grave, H×L) ficam todos Medium com Risk 3, mas pedem respostas diferentes.
+- **Ordem:** primeiro o ranking do grupo (passo 1), só depois o do LLM (passo 2), para a comparação ser genuína.
+- **No Threat Dragon:** Score = L×I do ranking do grupo; Severity pela matriz acima. O ranking do LLM fica só aqui nas notas.
 
-#### Passo 1: ranking do utilizador (preencher L e I com L / M / H)
+#### Passo 1: ranking do grupo
 
-| # | Ameaça | Componente | L | I | Risk (L×I) | Justificação (opcional) |
-|---|---|---|---|---|---|---|
-| T1 | Secret committed to the repository | GitHub Repository | | | | |
-| T2 | Unreviewed or malicious code pushed to main | git push | | | | |
-| T3 | Poisoned pipeline execution / untrusted actions | Actions Runner | | | | |
-| T4 | Unpinned or tampered container image | Pull image | | | | |
-| T5 | Vulnerable third-party dependencies | Juice Shop App | | | | |
-| T6 | SQL injection | Juice Shop App | | | | |
-| T7 | XSS steals the session token | Web Browser | | | | |
-| T8 | Account impersonation | Customer / User | | | | |
-| T9 | Unauthorized access to stored data | Juice Shop Database | | | | |
-| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | | | | |
-| T11 | Denial of service through resource-exhausting requests | Juice Shop App | | | | |
+**Critério do grupo:** Likelihood avaliada no contexto real do lab: app só acessível em 127.0.0.1, repo privado, um só developer, pipeline ainda por criar. Isto baixa a probabilidade das ameaças que precisam de acesso externo. Impact avaliado como se a loja tivesse dados reais (credenciais, pagamentos, código, imagem).
+**Revisão:** a primeira versão tinha 7 ameaças empatadas em Risk 6 e o critério da Likelihood não era igual em todas (ex.: T11 com L=H, mas T6/T7 com L=M, com a mesma exposição). O grupo reviu com o critério único acima.
 
-**Top 3 do utilizador:** (por preencher)
+*(Justificações: rascunho, a adaptar por palavras próprias.)*
+
+| # | Ameaça | Componente | L | I | Risk | Nível | Justificação |
+|---|---|---|---|---|---|---|---|
+| T1 | Secret committed to the repository | GitHub Repository | H | H | 9 | High | Já aconteceu: há secrets commitados (`ctf.key`, chave RSA privada em `lib/insecurity.ts:21`) e ainda não existe nada que impeça novos. Um secret exposto dá acesso direto (ex.: assinar tokens) e fica para sempre no histórico do Git. |
+| T2 | Unreviewed or malicious code pushed to main | git push | M | H | 6 | High | Não há branch protection (repo privado grátis), logo qualquer push chega à `main`. Mas há um só developer: um ataque exige conta comprometida. Se acontecer, o código vai direto para o build e para a imagem. |
+| T3 | Poisoned pipeline execution / untrusted actions | Actions Runner | L | H | 3 | Medium | O pipeline ainda não existe e o repo é privado, sem PRs de terceiros. Se acontecer, o atacante corre código com o token e os secrets do pipeline e compromete tudo o que sai dele (supply chain). |
+| T4 | Unpinned or tampered container image | Pull image | M | M | 4 | Medium | A tag `latest` é móvel e não é verificada a cada pull. Mas a imagem vem de um maintainer conhecido (projeto OWASP) e corre isolada num container ligado só a localhost. |
+| T5 | Vulnerable third-party dependencies | Juice Shop App | M | M | 4 | Medium | Há CVEs conhecidos com exploits públicos (jsonwebtoken 0.4.0, express-jwt 0.1.3, sanitize-html 1.4.2), mas explorá-los exige acesso à app, que só está em localhost. O impacto fica contido no processo da app. |
+| T6 | SQL injection | Juice Shop App | M | H | 6 | High | A falha está visível no código (`routes/login.ts:34`, `routes/search.ts:23`) e explora-se com payloads simples, mas só a partir de localhost. Permite contornar o login e ler ou alterar toda a BD. |
+| T7 | XSS steals the session token | Web Browser | L | M | 2 | Low | Exige que uma vítima abra conteúdo malicioso na app, que só corre localmente e não tem outros utilizadores. O impacto é o roubo da sessão de uma conta. |
+| T8 | Account impersonation | Customer / User | L | H | 3 | Medium | A app não está exposta, por isso não há utilizadores reais para atacar à distância. Se acontecer (ex.: conta de admin), o atacante controla a conta ou a loja. |
+| T9 | Unauthorized access to stored data | Juice Shop Database | M | H | 6 | High | Passwords em MD5 sem salt e cartões não encriptados; o acesso fica facilitado pela T6. O impacto é a exposição de credenciais e dados de pagamento. |
+| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | H | L | 3 | Medium | É um facto: nenhum commit é assinado e não há auditoria. Com um só developer, o impacto é baixo: não leva por si a um compromisso, só dificulta investigar um incidente. |
+| T11 | Denial of service through resource-exhausting requests | Juice Shop App | M | M | 4 | Medium | Os uploads XML/YAML são aceites e o rate limiting é limitado, com técnicas conhecidas, mas só a partir de localhost. O impacto é indisponibilidade temporária: o container reinicia (restart policy) e não se perdem dados. |
+
+**Top 3 do grupo:**
+1. **T1, Secret committed** (Risk 9): o único H×H; já aconteceu e é o que a Phase 3 (Gitleaks) vem atacar.
+2. **T6, SQL injection** (Risk 6)
+3. **T9, Unauthorized access to stored data** (Risk 6)
+
+**Desempate:** T2, T6 e T9 empatam em 6, todas com Impact High. Critério do grupo: **evidência concreta no código e facilidade de exploração.** A T6 tem a falha no código e explora-se com um payload, e é a porta de entrada para a T9. A T9 tem evidência concreta (MD5 sem salt) e fica diretamente alcançável através da T6. A T2 é uma falta de controlo: para ser explorada precisa de uma conta comprometida ou de um developer malicioso, por isso fica em 4.º.
 
 #### Passo 2: ranking do LLM (só depois do passo 1)
 
@@ -223,8 +235,42 @@ T11 Juice Shop Application: denial of service through resource-exhausting reques
 For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), compute Risk = Likelihood × Impact, and present a table. Then give the top 3 most urgent threats in order, with a short justification for each, and explain how you broke ties.
 ```
 
-**Resposta do LLM:** (por colar)
+**Resposta do LLM:** guardada na íntegra em `lab/a1/evidence/p2-7-llm-ranking.md`. Resumo (Risk e nível pela mesma matriz):
 
-#### Comparação (depois dos dois passos)
+| # | LLM L×I | LLM Risk | Grupo L×I | Grupo Risk | Diferença |
+|---|---|---|---|---|---|
+| T1 | H×M | 6 High | H×H | 9 High | LLM baixa o Impact |
+| T2 | M×M | 4 Medium | M×H | 6 High | LLM baixa o Impact |
+| T3 | M×H | 6 High | L×H | 3 Medium | LLM sobe a Likelihood |
+| T4 | L×H | 3 Medium | M×M | 4 Medium | eixos trocados, nível igual |
+| T5 | M×H | 6 High | M×M | 4 Medium | LLM sobe o Impact |
+| T6 | M×H | 6 High | M×H | 6 High | igual |
+| T7 | M×M | 4 Medium | L×M | 2 Low | LLM sobe a Likelihood |
+| T8 | M×H | 6 High | L×H | 3 Medium | LLM sobe a Likelihood |
+| T9 | M×H | 6 High | M×H | 6 High | igual |
+| T10 | M×L | 2 Low | H×L | 3 Medium | LLM baixa a Likelihood |
+| T11 | M×M | 4 Medium | M×M | 4 Medium | igual |
 
-(por fazer)
+**Top 3 do LLM:** 1. **T3** (pipeline poisoning), 2. **T1** (secrets), 3. **T6** (SQLi).
+**Desempate do LLM** (6 ameaças em Risk 6), três regras por ordem: (1) causas antes de consequências: tira T8 e T9, que acontecem sobretudo via T1/T5/T6; (2) ameaças do repo/pipeline antes das da app em execução (afetam todos os builds e são corrigíveis; T5/T6 são intencionais e só se contêm); (3) dentro de cada grupo, Impact e depois facilidade de exploração (T3 > T1; T6 > T5).
+
+#### Comparação (rascunho, a adaptar)
+
+- **Top 3:** coincidem em 2 de 3 (T1 e T6). Grupo: T1, T6, T9. LLM: T3, T1, T6.
+  - **T3 em 1.º no LLM** (no grupo só Risk 3): o LLM junta ao L×I a **urgência e o custo de corrigir**: é a mais barata de resolver *agora*, porque o pipeline ainda não foi escrito (pinning por SHA, `permissions: contents: read`, sem `pull_request_target`), e se acontecer dispara a T1 e a T2. O grupo ordenou só pelo risco. Ponto a discutir no relatório: risco ≠ prioridade de ação.
+  - **T9 fora do top do LLM:** o LLM tira as consequências (T9 resulta da T6); o grupo pôs a T9 por causa da evidência concreta. As duas leituras concordam que a T6 é a porta de entrada; o LLM conclui que corrigir a T6 já reduz a T9.
+  - **Critérios de desempate:** o grupo usou evidência no código + facilidade de exploração; o LLM usou causa vs consequência + repo/pipeline vs app + Impact. O do LLM é mais estruturado e explícito.
+  - **Escala grosseira:** o próprio LLM diz que 6 empatadas em 11 mostram que 3×3 é pouco; sugere escala 1–5 ou um fator de exploitability. Coincide com a limitação que o grupo já tinha apontado.
+- **Concordância:** T6, T9 e T11 iguais; T4 no mesmo nível. Os dois veem a T6 como porta de entrada e a T9 como agravante (o LLM diz "makes the damage worse rather than being a way in"), tal como o critério de desempate do grupo.
+- **T1 (maior divergência no topo):** o grupo deu I=H pelo potencial de um secret exposto; o LLM deu I=M porque o secret *atual* só assina JWTs de uma app em localhost e já é público no upstream, e só sobe para 3×3 quando entrar uma credencial real (token do registry, PAT) — risco que aparece exatamente ao configurar o CI. Argumento válido: o grupo avaliou o tipo de ameaça, o LLM o caso concreto.
+- **T5 e T8 (o LLM viu encadeamento):** o LLM sobe o Impact da T5 porque o jsonwebtoken 0.4.0 (CVE-2015-9235, algorithm confusion com a chave pública que a app serve) permite forjar um token de admin; e sobe a Likelihood da T8 porque se chega lá via T1/T5/T6 e há passwords fracas de origem. O grupo avaliou cada ameaça isolada.
+- **T3:** o LLM pesa casos reais (tj-actions/changed-files, março 2025) e o token com permissões de escrita; o grupo pesou o pipeline ainda não existir.
+- **T10:** o grupo leu Likelihood como "já é facto" (nenhum commit assinado); o LLM como "ser explorado" (precisa de conta roubada). Mostra que a definição de Likelihood tem de ser explícita.
+- **T4 (eixos trocados):** o LLM vê raro mas grave (L×H), o grupo provável mas contido (M×M). Mesmo nível Medium, respostas diferentes: é a limitação da matriz.
+- **Empates nos dois:** o LLM tem 6 ameaças em Risk 6 (o grupo tinha 3 em 6 + T1 em 9). Uma escala de 3 níveis discrimina pouco; o desempate depende sempre de um critério extra.
+- **Verificação crítica do LLM (não aceitar sem ver):**
+  - "run arbitrary code on your host through Docker" (T4) é exagerado: corre código dentro do container (distroless, user 65532); chegar ao host exige um container escape.
+  - "write-scoped GITHUB_TOKEN" (T3): em repos recentes o default é só leitura; depende da configuração do repo (a confirmar no A2 ao escrever `permissions:`).
+  - Na T1 recomenda "GitHub push protection and secret scanning": num repo privado de conta gratuita não estão disponíveis (ver 2.6). Gitleaks (pre-commit e CI) é a alternativa que o lab usa.
+  - CVE-2015-9235 e o caso tj-actions estão corretos; a app serve de facto a chave pública (`encryptionkeys/`).
+- **Conclusão (rascunho):** o LLM foi útil para apanhar encadeamentos (T5→T8, T6→T9) e incidentes reais, e para separar o secret concreto do tipo de ameaça; o grupo foi mais conservador nas ameaças do pipeline ainda inexistente e no Impact potencial. O LLM também fez afirmações imprecisas, por isso a decisão final fica com o grupo.
