@@ -365,3 +365,34 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
 - **Workflows do upstream:** os 17 desativados com `gh workflow disable` (estado `disabled_manually`), **antes** de qualquer push. Os ficheiros ficam no repo (decisão: não apagar), e é reversível com `gh workflow enable`. Nenhum run aconteceu antes disto.
 - Evidência: `lab/a1/evidence/p4-1-actions-settings-and-upstream-disabled.txt` (definições em JSON, lista antes/depois, `gh run list` vazio).
 - **Para o A2:** o upstream já tem um `ci.yml`; o A2 pede o nosso `ci.yml`. Decidir nessa altura (substituir, renomear, mover).
+- **Atualização:** o utilizador ligou também **"Require actions to be pinned to a full-length commit SHA"** (`sha_pinning_required: true`, confirmado via API). O GitHub passa a recusar qualquer action que não esteja fixada por SHA: a mitigação da T3 deixa de ser só boa prática e passa a ser imposta.
+
+### 4.2 Workflow `hello-world.yml`
+
+- `.github/workflows/hello-world.yml`, escrito por um agente e revisto por outro (aprovado; duas correções de comentários aplicadas).
+- **Estrutura:**
+  - `on: push` (como na figura do enunciado) + `workflow_dispatch` (botão "Run workflow", para repetir sem commit).
+  - `permissions: contents: read` no topo: o `GITHUB_TOKEN` só pode ler (o log confirma: "GITHUB_TOKEN Permissions: Contents: read, Metadata: read").
+  - Job **`hello`**: checkout do repo → escreve "Hello, world!" e um `hello.txt` (repo, commit, branch, actor, evento, run ID, hora UTC) → envia o ficheiro como artifact `hello-message`.
+  - Job **`report`**: `needs: hello` → descarrega o artifact → mostra o ficheiro e escreve um relatório no *job summary*.
+  - Os valores do contexto são lidos das variáveis `GITHUB_*` do runner, sem `${{ }}` dentro dos scripts (evita script injection).
+- **Run:** commit `2433123c2` (push) → run **`47546995993`**, **success** em 17 s: `hello` 5 s (job ID 145757740751) → `report` 4 s (job ID 145757785444). O `report` só começou (17:18:01) depois de o `hello` acabar (17:17:58), por causa do `needs`. URL: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993
+- **Integridade do artifact:** o SHA256 do artifact enviado pelo `hello` e o do descarregado pelo `report` são iguais (`ecea725d…`), e o download v8 falha por defeito se não forem (`digest-mismatch: error`). Ligação com a T4/CICD-SEC-9 (verificar a integridade do que passa entre etapas).
+- **Só este workflow correu:** os 17 do upstream continuam `disabled_manually`.
+- Evidência: `lab/a1/evidence/p4-2-hello-world-run.txt` (`gh run view`, JSON com tempos dos jobs, log completo) + screenshots do grafo, do artifact (com o digest SHA256) e do summary (`p4-2-hello-world-graph.png`, `p4-2-hello-world-artifact.png`, `p4-2-hello-world-summary.png`).
+
+### 4.3 As três actions (rascunho, a adaptar)
+
+Uma **action** é um bloco reutilizável, publicado num repositório, que se chama num step com `uses: owner/repo@versão`. Ao contrário do `run` (comandos de shell escritos por nós), o código da action é de terceiros, por isso fixa-se a versão pelo SHA do commit.
+
+| Action | Versão (pin) | O que faz no nosso workflow | Inputs usados |
+|---|---|---|---|
+| `actions/checkout` | v7.0.1 (`3d3c42e…`) | Cada job corre num runner novo e vazio; esta action clona o repo para a pasta de trabalho do runner, no commit que disparou o workflow (por defeito só o último commit, `fetch-depth: 1`). Sem ela, o job não tem o código. | `persist-credentials: false`: não guarda o token para os steps seguintes (nenhum precisa de falar com o GitHub). |
+| `actions/upload-artifact` | v7.0.2 (`cf430e0…`) | Envia ficheiros do runner para o armazenamento do GitHub, associados ao run. É a forma de passar resultados entre jobs (que correm em máquinas diferentes) e de os guardar para consulta (aparecem na página do run). | `name: hello-message`, `path: hello.txt`, `retention-days: 7`, `if-no-files-found: error` (falha se o ficheiro não existir, em vez de passar em silêncio). |
+| `actions/download-artifact` | v8.0.2 (`9000827…`) | Descarrega um artifact enviado antes no mesmo run para o runner do job atual. Aqui o `report` recebe o `hello.txt` produzido pelo `hello`. Verifica o SHA256 do que descarrega. | `name: hello-message`. |
+
+**Conceitos que o workflow mostra:**
+- **Jobs em paralelo vs `needs`:** por defeito os jobs correm ao mesmo tempo em runners diferentes; o `needs: hello` obriga o `report` a esperar e só corre se o `hello` tiver sucesso.
+- **Artifacts:** como cada job tem a sua máquina, os ficheiros não passam de um job para o outro sozinhos; o artifact é o mecanismo. No A2 é assim que a imagem do build passa para o scan do Trivy.
+- **`uses` vs `run`:** `uses` chama uma action (código de terceiros, versão fixa); `run` executa comandos de shell nossos.
+- **Pinning e least privilege:** SHA em todas as actions (imposto pela definição do repo) e `permissions: contents: read`. São as mitigações da T3 já aplicadas no primeiro workflow.

@@ -1,0 +1,346 @@
+# Phase 4 — Hello World workflow run (fetched with gh CLI)
+
+$ gh run view 47546995993
+
+✓ main Hello World · 47546995993
+Triggered via push less than a minute ago
+
+JOBS
+✓ hello in 5s (ID 145757740751)
+✓ report in 4s (ID 145757785444)
+
+ARTIFACTS
+hello-message
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993
+
+$ gh run view 47546995993 --json ...
+{"branch":"main","conclusion":"success","created":"2026-12-05T17:17:49Z","event":"push","jobs":[{"completedAt":"2026-12-05T17:17:58Z","conclusion":"success","name":"hello","startedAt":"2026-12-05T17:17:53Z"},{"completedAt":"2026-12-05T17:18:05Z","conclusion":"success","name":"report","startedAt":"2026-12-05T17:18:01Z"}],"run_id":47546995993,"sha":"2433123c2861a0f25a2adadbe27b804991761651","updated":"2026-12-05T17:18:06Z","url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993","workflow":"Hello World"}
+
+$ gh api .../actions/permissions  (sha_pinning_required)
+{"enabled":true,"allowed_actions":"selected","selected_actions_url":"https://api.github.com/repositories/1482020382/actions/permissions/selected-actions","sha_pinning_required":true}
+$ gh run view 47546995993 --log
+hello	Set up job	﻿2026-12-05T17:17:54.2693599Z Current runner version: '2.338.2'
+hello	Set up job	2026-12-05T17:17:54.2772805Z ##[group]Runner Image Provisioner
+hello	Set up job	2026-12-05T17:17:54.2774152Z Hosted Compute Agent
+hello	Set up job	2026-12-05T17:17:54.2775181Z Version: 20261111.635
+hello	Set up job	2026-12-05T17:17:54.2776443Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+hello	Set up job	2026-12-05T17:17:54.2777719Z Build Date: 2026-11-11T01:49:01Z
+hello	Set up job	2026-12-05T17:17:54.2779038Z Worker ID: {494c31ef-b3ec-4e4a-aaf6-6a348b89ca05}
+hello	Set up job	2026-12-05T17:17:54.2780556Z Region: eastus
+hello	Set up job	2026-12-05T17:17:54.2781507Z Cloud: Azure
+hello	Set up job	2026-12-05T17:17:54.2783296Z ##[endgroup]
+hello	Set up job	2026-12-05T17:17:54.2785746Z ##[group]Operating System
+hello	Set up job	2026-12-05T17:17:54.2786863Z Ubuntu
+hello	Set up job	2026-12-05T17:17:54.2787882Z 26.04.1
+hello	Set up job	2026-12-05T17:17:54.2788815Z LTS
+hello	Set up job	2026-12-05T17:17:54.2794323Z ##[endgroup]
+hello	Set up job	2026-12-05T17:17:54.2795411Z ##[group]Runner Image
+hello	Set up job	2026-12-05T17:17:54.2796546Z Image: ubuntu-26.04
+hello	Set up job	2026-12-05T17:17:54.2797650Z Version: 20261129.15.1
+hello	Set up job	2026-12-05T17:17:54.2799718Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+hello	Set up job	2026-12-05T17:17:54.2802921Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+hello	Set up job	2026-12-05T17:17:54.2804723Z ##[endgroup]
+hello	Set up job	2026-12-05T17:17:54.2806843Z ##[group]GITHUB_TOKEN Permissions
+hello	Set up job	2026-12-05T17:17:54.2830143Z Contents: read
+hello	Set up job	2026-12-05T17:17:54.2831312Z Metadata: read
+hello	Set up job	2026-12-05T17:17:54.2832502Z ##[endgroup]
+hello	Set up job	2026-12-05T17:17:54.2835787Z Secret source: Actions
+hello	Set up job	2026-12-05T17:17:54.2837552Z Cache mode: write
+hello	Set up job	2026-12-05T17:17:54.2839090Z Prepare workflow directory
+hello	Set up job	2026-12-05T17:17:54.3841974Z Prepare all required actions
+hello	Set up job	2026-12-05T17:17:54.3950731Z Getting action download info
+hello	Set up job	2026-12-05T17:17:54.5546589Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+hello	Set up job	2026-12-05T17:17:54.6502687Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+hello	Set up job	2026-12-05T17:17:54.8289124Z Complete job name: hello
+hello	Check out repository	﻿2026-12-05T17:17:54.9210693Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+hello	Check out repository	2026-12-05T17:17:54.9211885Z with:
+hello	Check out repository	2026-12-05T17:17:54.9212358Z   persist-credentials: false
+hello	Check out repository	2026-12-05T17:17:54.9212958Z   repository: FranciscoPereira474/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:54.9216913Z   token: ***
+hello	Check out repository	2026-12-05T17:17:54.9217361Z   ssh-strict: true
+hello	Check out repository	2026-12-05T17:17:54.9217807Z   ssh-user: git
+hello	Check out repository	2026-12-05T17:17:54.9218234Z   clean: true
+hello	Check out repository	2026-12-05T17:17:54.9218694Z   sparse-checkout-cone-mode: true
+hello	Check out repository	2026-12-05T17:17:54.9219237Z   fetch-depth: 1
+hello	Check out repository	2026-12-05T17:17:54.9219858Z   fetch-tags: false
+hello	Check out repository	2026-12-05T17:17:54.9220313Z   show-progress: true
+hello	Check out repository	2026-12-05T17:17:54.9220771Z   lfs: false
+hello	Check out repository	2026-12-05T17:17:54.9221190Z   submodules: false
+hello	Check out repository	2026-12-05T17:17:54.9221649Z   set-safe-directory: true
+hello	Check out repository	2026-12-05T17:17:54.9222167Z   allow-unsafe-pr-checkout: false
+hello	Check out repository	2026-12-05T17:17:54.9222954Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.3508975Z Syncing repository: FranciscoPereira474/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:55.3512475Z ##[group]Getting Git version info
+hello	Check out repository	2026-12-05T17:17:55.3514015Z Working directory is '/home/runner/work/secdevops--lab/secdevops--lab'
+hello	Check out repository	2026-12-05T17:17:55.3516008Z [command]/usr/bin/git version
+hello	Check out repository	2026-12-05T17:17:55.3516945Z git version 2.56.1
+hello	Check out repository	2026-12-05T17:17:55.3520042Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.3526284Z Temporarily overriding HOME='/home/runner/work/_temp/5142d81a-b985-4b7a-8d0d-fc92c60600d0' before making global git config changes
+hello	Check out repository	2026-12-05T17:17:55.3528866Z Adding repository directory to the temporary git global config as a safe directory
+hello	Check out repository	2026-12-05T17:17:55.3531500Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secdevops--lab/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:55.3534842Z Deleting the contents of '/home/runner/work/secdevops--lab/secdevops--lab'
+hello	Check out repository	2026-12-05T17:17:55.3536909Z ##[group]Determining repository object format
+hello	Check out repository	2026-12-05T17:17:55.3538446Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.3539964Z ##[group]Initializing the repository
+hello	Check out repository	2026-12-05T17:17:55.3541314Z [command]/usr/bin/git init /home/runner/work/secdevops--lab/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:55.3543441Z hint: Using 'master' as the name for the initial branch. This default branch name
+hello	Check out repository	2026-12-05T17:17:55.3545176Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+hello	Check out repository	2026-12-05T17:17:55.3546835Z hint: to use in all of your new repositories, which will suppress this warning,
+hello	Check out repository	2026-12-05T17:17:55.3548147Z hint: call:
+hello	Check out repository	2026-12-05T17:17:55.3548863Z hint:
+hello	Check out repository	2026-12-05T17:17:55.3549994Z hint: 	git config --global init.defaultBranch <name>
+hello	Check out repository	2026-12-05T17:17:55.3551257Z hint:
+hello	Check out repository	2026-12-05T17:17:55.3552403Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hello	Check out repository	2026-12-05T17:17:55.3554254Z hint: 'development'. The just-created branch can be renamed via this command:
+hello	Check out repository	2026-12-05T17:17:55.3555691Z hint:
+hello	Check out repository	2026-12-05T17:17:55.3556522Z hint: 	git branch -m <name>
+hello	Check out repository	2026-12-05T17:17:55.3557449Z hint:
+hello	Check out repository	2026-12-05T17:17:55.3558671Z hint: Disable this message with "git config set advice.defaultBranchName false"
+hello	Check out repository	2026-12-05T17:17:55.3560896Z Initialized empty Git repository in /home/runner/work/secdevops--lab/secdevops--lab/.git/
+hello	Check out repository	2026-12-05T17:17:55.3564358Z [command]/usr/bin/git remote add origin https://github.com/FranciscoPereira474/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:55.3567849Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.3569369Z ##[group]Disabling automatic garbage collection
+hello	Check out repository	2026-12-05T17:17:55.3570960Z [command]/usr/bin/git config --local gc.auto 0
+hello	Check out repository	2026-12-05T17:17:55.3573823Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.3575339Z ##[group]Setting up auth
+hello	Check out repository	2026-12-05T17:17:55.3576391Z Removing SSH command configuration
+hello	Check out repository	2026-12-05T17:17:55.3577907Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+hello	Check out repository	2026-12-05T17:17:55.3582264Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+hello	Check out repository	2026-12-05T17:17:55.3887410Z Removing HTTP extra header
+hello	Check out repository	2026-12-05T17:17:55.3889963Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+hello	Check out repository	2026-12-05T17:17:55.4072423Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+hello	Check out repository	2026-12-05T17:17:55.4376957Z Removing includeIf entries pointing to credentials config files
+hello	Check out repository	2026-12-05T17:17:55.4379318Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+hello	Check out repository	2026-12-05T17:17:55.4384305Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+hello	Check out repository	2026-12-05T17:17:55.4682142Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+hello	Check out repository	2026-12-05T17:17:55.4726232Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git.path /home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:55.4763308Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:55.4803607Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:55.4839300Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:55.4874292Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:55.4876277Z ##[group]Fetching the repository
+hello	Check out repository	2026-12-05T17:17:55.4882541Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2433123c2861a0f25a2adadbe27b804991761651:refs/remotes/origin/main
+hello	Check out repository	2026-12-05T17:17:56.2733160Z From https://github.com/FranciscoPereira474/secdevops--lab
+hello	Check out repository	2026-12-05T17:17:56.2736157Z  * [new ref]         2433123c2861a0f25a2adadbe27b804991761651 -> origin/main
+hello	Check out repository	2026-12-05T17:17:56.2746871Z [command]/usr/bin/git branch --list --remote origin/main
+hello	Check out repository	2026-12-05T17:17:56.2778176Z   origin/main
+hello	Check out repository	2026-12-05T17:17:56.2788420Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+hello	Check out repository	2026-12-05T17:17:56.2818562Z 2433123c2861a0f25a2adadbe27b804991761651
+hello	Check out repository	2026-12-05T17:17:56.2823932Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:56.2826291Z ##[group]Determining the checkout info
+hello	Check out repository	2026-12-05T17:17:56.2828649Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:56.2831747Z [command]/usr/bin/git sparse-checkout disable
+hello	Check out repository	2026-12-05T17:17:56.2888889Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+hello	Check out repository	2026-12-05T17:17:56.2924645Z ##[group]Checking out the ref
+hello	Check out repository	2026-12-05T17:17:56.2929150Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+hello	Check out repository	2026-12-05T17:17:56.4686576Z Switched to a new branch 'main'
+hello	Check out repository	2026-12-05T17:17:56.4698662Z branch 'main' set up to track 'origin/main'.
+hello	Check out repository	2026-12-05T17:17:56.4716667Z ##[endgroup]
+hello	Check out repository	2026-12-05T17:17:56.4820361Z [command]/usr/bin/git log -1 --format=%H
+hello	Check out repository	2026-12-05T17:17:56.4830423Z 2433123c2861a0f25a2adadbe27b804991761651
+hello	Check out repository	2026-12-05T17:17:56.4871407Z ##[group]Removing auth
+hello	Check out repository	2026-12-05T17:17:56.4891028Z Removing SSH command configuration
+hello	Check out repository	2026-12-05T17:17:56.4899285Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+hello	Check out repository	2026-12-05T17:17:56.4941154Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+hello	Check out repository	2026-12-05T17:17:56.5371252Z Removing HTTP extra header
+hello	Check out repository	2026-12-05T17:17:56.5372342Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+hello	Check out repository	2026-12-05T17:17:56.5407063Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+hello	Check out repository	2026-12-05T17:17:56.5718645Z Removing includeIf entries pointing to credentials config files
+hello	Check out repository	2026-12-05T17:17:56.5730781Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+hello	Check out repository	2026-12-05T17:17:56.5750995Z includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git.path
+hello	Check out repository	2026-12-05T17:17:56.5752381Z includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git/worktrees/*.path
+hello	Check out repository	2026-12-05T17:17:56.5753619Z includeif.gitdir:/github/workspace/.git.path
+hello	Check out repository	2026-12-05T17:17:56.5754581Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+hello	Check out repository	2026-12-05T17:17:56.5757299Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git.path
+hello	Check out repository	2026-12-05T17:17:56.5790835Z /home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:56.5798835Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ac78cea5\-ab4f\-40fc\-942c\-60cf5fdd4bf2\.config
+hello	Check out repository	2026-12-05T17:17:56.5850985Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git/worktrees/*.path
+hello	Check out repository	2026-12-05T17:17:56.5870061Z /home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:56.5881604Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secdevops--lab/secdevops--lab/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ac78cea5\-ab4f\-40fc\-942c\-60cf5fdd4bf2\.config
+hello	Check out repository	2026-12-05T17:17:56.5938988Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+hello	Check out repository	2026-12-05T17:17:56.5968281Z /github/runner_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:56.5978836Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ac78cea5\-ab4f\-40fc\-942c\-60cf5fdd4bf2\.config
+hello	Check out repository	2026-12-05T17:17:56.6016545Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+hello	Check out repository	2026-12-05T17:17:56.6043767Z /github/runner_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config
+hello	Check out repository	2026-12-05T17:17:56.6053422Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ac78cea5\-ab4f\-40fc\-942c\-60cf5fdd4bf2\.config
+hello	Check out repository	2026-12-05T17:17:56.6091389Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+hello	Check out repository	2026-12-05T17:17:56.6387283Z Removing credentials config '/home/runner/work/_temp/git-credentials-ac78cea5-ab4f-40fc-942c-60cf5fdd4bf2.config'
+hello	Check out repository	2026-12-05T17:17:56.6400691Z ##[endgroup]
+hello	Say hello and write hello.txt	﻿2026-12-05T17:17:56.6624874Z ##[group]Run echo "Hello, world!"
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6625295Z ^[[36;1mecho "Hello, world!"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6625668Z ^[[36;1mecho "Checkout worked, latest commit (fetch-depth 1):"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6626061Z ^[[36;1mgit log -1 --oneline^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6626306Z ^[[36;1mls^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6626496Z ^[[36;1m{^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6626695Z ^[[36;1m  echo "Hello, world!"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6626987Z ^[[36;1m  echo "Repository: $GITHUB_REPOSITORY"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6627307Z ^[[36;1m  echo "Commit:     $GITHUB_SHA"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6627599Z ^[[36;1m  echo "Ref:        $GITHUB_REF_NAME"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6627895Z ^[[36;1m  echo "Actor:      $GITHUB_ACTOR"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6628194Z ^[[36;1m  echo "Event:      $GITHUB_EVENT_NAME"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6628491Z ^[[36;1m  echo "Run ID:     $GITHUB_RUN_ID"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6628823Z ^[[36;1m  echo "Time (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6629143Z ^[[36;1m} > hello.txt^[[0m
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6666649Z shell: /usr/bin/bash -e {0}
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6666949Z ##[endgroup]
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6746585Z Hello, world!
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6747391Z Checkout worked, latest commit (fetch-depth 1):
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6766135Z 2433123 feat(a1): add hello-world workflow with hello and report jobs
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6798339Z AGENTS.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6798926Z CLAUDE.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6799677Z CODE_OF_CONDUCT.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6800340Z CONTRIBUTING.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6800901Z Dockerfile
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6801415Z HALL_OF_FAME.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6801982Z LICENSE
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6805590Z README.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6806206Z REFERENCES.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6806790Z SECURITY.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6807358Z SOLUTIONS.md
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6807909Z app.json
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6808443Z app.ts
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6808906Z config
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6809439Z crowdin.yaml
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6810253Z ctf.key
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6810837Z cypress.config.ts
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6811464Z data
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6812220Z docker-compose.test.yml
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6812898Z docker-compose.yml
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6813551Z encryptionkeys
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6814178Z eslint.config.mjs
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6814821Z frontend
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6815390Z ftp
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6815957Z i18n
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6816549Z infrastructure
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6817140Z lab
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6817667Z lib
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6818187Z models
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6818707Z monitoring
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6819287Z package-lock.json
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6820301Z package.json
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6820872Z routes
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6821394Z rsn
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6821917Z screenshots
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6822469Z scripts
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6823002Z server.ts
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6823541Z swagger.yml
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6824079Z terraform
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6824614Z test
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6825155Z threat-model.json
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6825737Z tsconfig.json
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6826301Z uploads
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6827165Z vagrant
+hello	Say hello and write hello.txt	2026-12-05T17:17:56.6827724Z views
+hello	Upload hello.txt as artifact	﻿2026-12-05T17:17:56.6997146Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6997614Z with:
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6997813Z   name: hello-message
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6998031Z   path: hello.txt
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6998233Z   retention-days: 7
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6998449Z   if-no-files-found: error
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6998679Z   compression-level: 6
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6998885Z   overwrite: false
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6999095Z   include-hidden-files: false
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6999327Z   archive: true
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.6999775Z ##[endgroup]
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.8686973Z With the provided path, there will be 1 file uploaded
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.8689258Z Artifact name is valid!
+hello	Upload hello.txt as artifact	2026-12-05T17:17:56.8695270Z Root directory input is valid!
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.1000056Z Uploading artifact: hello-message.zip
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.1053577Z Beginning upload of artifact content to blob storage
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.1838139Z Uploaded bytes 314
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.1997380Z Finished uploading artifact content to blob storage!
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.2000734Z SHA256 digest of uploaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.2001972Z Finalizing artifact upload
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.5591941Z Artifact hello-message successfully finalized. Artifact ID 15943916232
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.5593309Z Artifact hello-message has been successfully uploaded! Final size is 314 bytes. Artifact ID is 15943916232
+hello	Upload hello.txt as artifact	2026-12-05T17:17:57.5595017Z Artifact download URL: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993/artifacts/15943916232
+hello	Post Check out repository	﻿2026-12-05T17:17:57.5805909Z Post job cleanup.
+hello	Post Check out repository	2026-12-05T17:17:57.6940215Z [command]/usr/bin/git version
+hello	Post Check out repository	2026-12-05T17:17:57.7060342Z git version 2.56.1
+hello	Post Check out repository	2026-12-05T17:17:57.7170710Z Temporarily overriding HOME='/home/runner/work/_temp/dce48aed-3ea4-4c30-a328-451bd541b33d' before making global git config changes
+hello	Post Check out repository	2026-12-05T17:17:57.7178506Z Adding repository directory to the temporary git global config as a safe directory
+hello	Post Check out repository	2026-12-05T17:17:57.7210399Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secdevops--lab/secdevops--lab
+hello	Post Check out repository	2026-12-05T17:17:57.7289456Z Removing SSH command configuration
+hello	Post Check out repository	2026-12-05T17:17:57.7314219Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+hello	Post Check out repository	2026-12-05T17:17:57.7399161Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+hello	Post Check out repository	2026-12-05T17:17:57.8406888Z Removing HTTP extra header
+hello	Post Check out repository	2026-12-05T17:17:57.8450403Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+hello	Post Check out repository	2026-12-05T17:17:57.8603176Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+hello	Post Check out repository	2026-12-05T17:17:57.9198615Z Removing includeIf entries pointing to credentials config files
+hello	Post Check out repository	2026-12-05T17:17:57.9225543Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+hello	Post Check out repository	2026-12-05T17:17:57.9238033Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+hello	Complete job	﻿2026-12-05T17:17:57.9668969Z Cleaning up orphan processes
+report	Set up job	﻿2026-12-05T17:18:02.3624755Z Current runner version: '2.338.2'
+report	Set up job	2026-12-05T17:18:02.3665580Z ##[group]Runner Image Provisioner
+report	Set up job	2026-12-05T17:18:02.3666988Z Hosted Compute Agent
+report	Set up job	2026-12-05T17:18:02.3668561Z Version: 20261111.635
+report	Set up job	2026-12-05T17:18:02.3669733Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+report	Set up job	2026-12-05T17:18:02.3671083Z Build Date: 2026-11-11T01:49:01Z
+report	Set up job	2026-12-05T17:18:02.3672505Z Worker ID: {1663de5e-bed9-4597-916b-37b2850e3310}
+report	Set up job	2026-12-05T17:18:02.3673799Z Region: eastus
+report	Set up job	2026-12-05T17:18:02.3674788Z Cloud: Azure
+report	Set up job	2026-12-05T17:18:02.3676030Z ##[endgroup]
+report	Set up job	2026-12-05T17:18:02.3678838Z ##[group]Operating System
+report	Set up job	2026-12-05T17:18:02.3680101Z Ubuntu
+report	Set up job	2026-12-05T17:18:02.3681027Z 26.04.1
+report	Set up job	2026-12-05T17:18:02.3681981Z LTS
+report	Set up job	2026-12-05T17:18:02.3682927Z ##[endgroup]
+report	Set up job	2026-12-05T17:18:02.3683894Z ##[group]Runner Image
+report	Set up job	2026-12-05T17:18:02.3685156Z Image: ubuntu-26.04
+report	Set up job	2026-12-05T17:18:02.3686167Z Version: 20261129.15.1
+report	Set up job	2026-12-05T17:18:02.3688655Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+report	Set up job	2026-12-05T17:18:02.3692352Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+report	Set up job	2026-12-05T17:18:02.3694247Z ##[endgroup]
+report	Set up job	2026-12-05T17:18:02.3696281Z ##[group]GITHUB_TOKEN Permissions
+report	Set up job	2026-12-05T17:18:02.3699623Z Contents: read
+report	Set up job	2026-12-05T17:18:02.3700651Z Metadata: read
+report	Set up job	2026-12-05T17:18:02.3701788Z ##[endgroup]
+report	Set up job	2026-12-05T17:18:02.3705073Z Secret source: Actions
+report	Set up job	2026-12-05T17:18:02.3706844Z Cache mode: write
+report	Set up job	2026-12-05T17:18:02.3708724Z Prepare workflow directory
+report	Set up job	2026-12-05T17:18:02.4268143Z Prepare all required actions
+report	Set up job	2026-12-05T17:18:02.4379405Z Getting action download info
+report	Set up job	2026-12-05T17:18:02.6331342Z Download action repository 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333' (SHA:9000827ccba6bdab643e8b6fd33ac0654aef8333)
+report	Set up job	2026-12-05T17:18:03.0085128Z Complete job name: report
+report	Download hello.txt artifact	﻿2026-12-05T17:18:03.1296106Z ##[group]Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+report	Download hello.txt artifact	2026-12-05T17:18:03.1297309Z with:
+report	Download hello.txt artifact	2026-12-05T17:18:03.1297819Z   name: hello-message
+report	Download hello.txt artifact	2026-12-05T17:18:03.1298756Z   merge-multiple: false
+report	Download hello.txt artifact	2026-12-05T17:18:03.1299337Z   repository: FranciscoPereira474/secdevops--lab
+report	Download hello.txt artifact	2026-12-05T17:18:03.1299963Z   run-id: 47546995993
+report	Download hello.txt artifact	2026-12-05T17:18:03.1300437Z   skip-decompress: false
+report	Download hello.txt artifact	2026-12-05T17:18:03.1300949Z   digest-mismatch: error
+report	Download hello.txt artifact	2026-12-05T17:18:03.1301753Z ##[endgroup]
+report	Download hello.txt artifact	2026-12-05T17:18:03.4814787Z Downloading single artifact
+report	Download hello.txt artifact	2026-12-05T17:18:03.6075103Z Preparing to download the following artifacts:
+report	Download hello.txt artifact	2026-12-05T17:18:03.6078401Z - hello-message (ID: 15943916232, Size: 314, Expected Digest: sha256:ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1)
+report	Download hello.txt artifact	2026-12-05T17:18:03.7868830Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/a16a267d-65e5-8c84-ad40-22e66463293b/workflow-job-run-ac52846f-6d7e-5808-95be-7cbd2214bccb/artifacts/a7e7ab23024ef5c9173da65131fa2d95b7c5834c87671644b475ee2302d1e976.zip
+report	Download hello.txt artifact	2026-12-05T17:18:03.7875837Z Starting download of artifact to: /home/runner/work/secdevops--lab/secdevops--lab
+report	Download hello.txt artifact	2026-12-05T17:18:03.8200747Z (node:2050) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+report	Download hello.txt artifact	2026-12-05T17:18:03.8205498Z (Use `node --trace-deprecation ...` to show where the warning was created)
+report	Download hello.txt artifact	2026-12-05T17:18:03.8260342Z SHA256 digest of downloaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
+report	Download hello.txt artifact	2026-12-05T17:18:03.8262540Z Artifact download completed successfully.
+report	Download hello.txt artifact	2026-12-05T17:18:03.8263533Z Total of 1 artifact(s) downloaded
+report	Download hello.txt artifact	2026-12-05T17:18:03.8269261Z Download artifact has finished successfully
+report	Print file and write job summary	﻿2026-12-05T17:18:03.8507316Z ##[group]Run cat hello.txt
+report	Print file and write job summary	2026-12-05T17:18:03.8508494Z ^[[36;1mcat hello.txt^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8509088Z ^[[36;1m{^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8509601Z ^[[36;1m  echo "## Hello World report"^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8510251Z ^[[36;1m  echo '```'^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8511053Z ^[[36;1m  cat hello.txt^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8511606Z ^[[36;1m  echo '```'^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8512310Z ^[[36;1m  echo "This job ran after \`hello\` because of \`needs: hello\`."^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8513130Z ^[[36;1m} >> "$GITHUB_STEP_SUMMARY"^[[0m
+report	Print file and write job summary	2026-12-05T17:18:03.8551971Z shell: /usr/bin/bash -e {0}
+report	Print file and write job summary	2026-12-05T17:18:03.8552625Z ##[endgroup]
+report	Print file and write job summary	2026-12-05T17:18:03.8670402Z Hello, world!
+report	Print file and write job summary	2026-12-05T17:18:03.8671884Z Repository: FranciscoPereira474/secdevops--lab
+report	Print file and write job summary	2026-12-05T17:18:03.8673480Z Commit:     2433123c2861a0f25a2adadbe27b804991761651
+report	Print file and write job summary	2026-12-05T17:18:03.8678268Z Ref:        main
+report	Print file and write job summary	2026-12-05T17:18:03.8679534Z Actor:      FranciscoPereira474
+report	Print file and write job summary	2026-12-05T17:18:03.8680878Z Event:      push
+report	Print file and write job summary	2026-12-05T17:18:03.8682140Z Run ID:     47546995993
+report	Print file and write job summary	2026-12-05T17:18:03.8683678Z Time (UTC): 2026-12-05T17:17:56Z
+report	Complete job	﻿2026-12-05T17:18:03.8834064Z Cleaning up orphan processes
