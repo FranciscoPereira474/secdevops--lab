@@ -1,0 +1,795 @@
+% =====================================================================
+% LES2026 - Tutorial 10 (DevSecOps Pipeline) - Exercise 1 report
+% Build:  tectonic lab/a1/report/main.tex
+% NOTE: never write the full fake AWS key from Phase 3.5 in this file
+%       (the Gitleaks hook blocks the commit). Use AKIAQWERTY**********.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.88]{inconsolata}
+\usepackage{microtype}
+\usepackage[margin=2.1cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{amssymb}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{needspace}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage[section,above]{placeins}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{../evidence/}{../../threat-model/}}
+
+% ---------- layout ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.38em}
+\setlist{itemsep=0.15em,topsep=0.3em,parsep=0pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\titleformat*{\section}{\Large\bfseries\raggedright}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Exercise 1 -- Plan and Protect}
+\fancyhead[R]{\small LES2026 -- Tutorial 10}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% ---------- helpers ----------
+\DeclareRobustCommand{\file}[1]{\path{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{riskhigh}{RGB}{244,190,185}
+\definecolor{riskmed}{RGB}{252,222,170}
+\definecolor{risklow}{RGB}{200,232,200}
+\newcommand{\High}{\cellcolor{riskhigh}High}
+\newcommand{\Med}{\cellcolor{riskmed}Medium}
+\newcommand{\Low}{\cellcolor{risklow}Low}
+
+% ---------- listings ----------
+\lstdefinelanguage{yaml}{
+  comment=[l]{\#},
+  morestring=[b]",
+  sensitive=true
+}
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true, upquote=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},
+  breaklines=true, breakatwhitespace=false,
+  postbreak=\mbox{$\hookrightarrow$\space},
+  showstringspaces=false, xleftmargin=3pt, xrightmargin=3pt,
+  aboveskip=0.5em, belowskip=0.3em, captionpos=t,
+  escapeinside={(*}{*)}
+}
+\lstdefinestyle{yamlcode}{style=base, language=yaml,
+  commentstyle=\color{black!55}\itshape, stringstyle=\color{blue!45!black}}
+\lstdefinestyle{out}{style=base, commentstyle=\color{black!55}\itshape,
+  morecomment=[l]{\#\ }}
+\renewcommand{\lstlistingname}{Listing}
+
+% =====================================================================
+\begin{document}
+
+% ---------------------------- cover ----------------------------------
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{2.5cm}
+  {\large LES2026 -- Tutorial 10: DevSecOps Pipeline\par}
+  \vspace{2.2cm}
+  {\Huge\bfseries Exercise 1 -- Plan and Protect\par}
+  \vspace{0.6cm}
+  {\Large Threat modelling, pre-commit secret scanning\\[0.2em] and a first GitHub Actions workflow\par}
+  \vspace{2.4cm}
+  {\large
+  \begin{tabular}{rl}
+    Lecturer: & Naghmeh Ivaki\\
+    Submission date: & 10 December 2026\\
+  \end{tabular}\par}
+  \vspace{2.2cm}
+  {\large Group members\par}
+  \vspace{0.4cm}
+  % Fill in (add or remove lines as needed)
+  {\large \textbf{[Name -- Student no.]}\par}
+  \vspace{0.2cm}
+  {\large \textbf{[Name -- Student no.]}\par}
+  \vfill
+\end{titlepage}
+
+{\small\tableofcontents}
+\clearpage
+
+% ---------------------------- introduction ---------------------------
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+This report documents Exercise~1 of the DevSecOps Pipeline lab. Its goal is to carry out the first security activities of the software life cycle for a container-based pipeline: we model the threats to the application and to the pipeline we plan to build, we install a client-side secret-scanning control on the developer workstation (\emph{shift left}), and we create a first GitHub Actions workflow. The target is OWASP Juice Shop, an intentionally vulnerable Node.js/Express and Angular web shop; the pipeline runs on GitHub Actions.
+
+All the work was done in our own repository: a clone of Juice Shop that keeps the full upstream history (Section~\ref{sec:phase1}). Sections~1 to~4 follow the four phases of the statement and its points, in the same order. Each technical claim points to its evidence: a figure, a listing, a table, a commit hash or a workflow run ID. Appendix~\ref{app:checklist} maps each item of the deliverables checklist to the section where it is answered, and Appendix~\ref{app:evidence} lists the evidence files and what each one proves.
+
+
+% =====================================================================
+\section{Phase 1: Environment, repository and baseline application}\label{sec:phase1}
+
+We cloned the official Juice Shop repository, keeping its full upstream history, and pushed it to our own private GitHub repository, \code{secdevops-{}-lab}.
+
+\subsection{Analyse the structure}\label{sec:1-4}
+Table~\ref{tab:structure} describes twelve top-level entries of the repository (the statement asks for at least eight), their role, and the part of the lab where each one matters.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Top-level folders and files of the repository.}
+\label{tab:structure}
+\begin{tabularx}{\textwidth}{@{}P{2.45cm}P{0.9cm}LP{4.6cm}@{}}
+\toprule
+\textbf{Entry} & \textbf{Type} & \textbf{Role} & \textbf{Relevance for the lab} \\
+\midrule
+\file{Dockerfile} & file & Multi-stage build: \code{node:24} installer stage (\code{npm ci -{}-omit=dev}, TypeScript build, CycloneDX SBOM); final stage on a distroless Node.js image, non-root user \code{65532}, port 3000. & A2: image build and container scan (Trivy). \\
+\file{package.json} & file & npm manifest of the backend (v20.5.0): scripts (\code{build}, \code{start}, \code{test}, \code{sbom}), dependencies and supported Node.js versions (22--26). & A2: SCA. Contains deliberately outdated packages (\code{jsonwebtoken} 0.4.0, \code{express-jwt} 0.1.3, \code{sanitize-html} 1.4.2). \\
+\file{package-lock.json} & file & Exact versions of the full backend dependency tree (about 1\,276 packages); used by \code{npm ci} in the Dockerfile. & A2: SCA of transitive dependencies. \\
+\file{routes/} & folder & Express handlers in TypeScript (63 files), one per feature or endpoint (login, basket, file upload, search, \ldots), mounted in \file{server.ts}. & A2: SAST. Holds intentional flaws, e.g.\ the SQL injection of threat T6. \\
+\file{lib/} & folder & Shared backend code: \file{insecurity.ts} (JWT, hashing, sanitisation), utilities, logging and start-up tasks. & A2: SAST. A3: Gitleaks (hardcoded RSA private key in \file{insecurity.ts}). \\
+\file{models/} & folder & Sequelize data models (User, Product, Basket, Card, Wallet, \ldots); \file{models/index.ts} configures SQLite stored in \file{data/juiceshop.sqlite}. & A2: SAST of the data-access layer; database of the DFD. \\
+\file{frontend/} & folder & Angular single-page application, with its own \file{package.json} and \file{package-lock.json}; the build output is served by the backend. & A2: second lockfile to consider in SCA. \\
+\file{data/} & folder & Seeding logic (\file{datacreator.ts}) and static data (challenges, seed users, security questions). Holds the SQLite database at runtime, recreated on every start. & Data store of the DFD (threat T9). \\
+\file{ftp/} & folder & Exposed at \code{/ftp} with directory listing; holds intentionally ``confidential'' files for challenges (\code{.bak}, \code{.kdbx}, \code{.pyc}). & A2: target of the path-traversal finding (\file{../../ftp/legal.md}), whose source is the zip files in \file{test/files/}. \\
+\file{.github/workflows/} & folder & 17 upstream workflows (CI/CD in \file{ci.yml}, CodeQL, release, lint fixer, \ldots). & Phase 4 and A2: our workflows live here; the upstream ones are disabled (Section~\ref{sec:4-1}). \\
+\file{encryptionkeys/} & folder & Public RSA key that verifies JWTs (\file{jwt.pub}) and a challenge key (\file{premium.key}); served with directory listing at \code{/encryptionkeys}. & A3: intentional secrets for the full-history Gitleaks scan. \\
+\file{ctf.key} & file & One-line key used as the HMAC secret that generates the CTF flags (\file{lib/utils.ts}), unless the \code{CTF\_KEY} variable is set. & A3: intentional secret already committed (threat T1). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Observations that matter for the next phases:
+\begin{itemize}
+  \item Secrets are already committed (\file{ctf.key}, the RSA private key at \file{lib/insecurity.ts:21}, seed passwords in \file{data/static/users.yml}). This is the evidence for threat T1, and the pre-commit hook of Phase~3 will not see them (Section~\ref{sec:3-4}).
+  \item There are two lockfiles (backend and frontend): in Exercise~2 we must decide whether the SCA scan covers both.
+  \item The database is recreated on every start (\code{sequelize.sync(\{ force: true \})} in \file{server.ts}), so no data persists between restarts.
+\end{itemize}
+
+\subsection{Run the application}\label{sec:1-5}
+Since \file{docker-compose.example.yml} does not exist, we created \file{docker-compose.yml} from the example in the statement, unchanged (Listing~\ref{lst:compose}, commit \code{03d52caf8}), and started it with \code{docker compose -f docker-compose.yml up -d}. Listing~\ref{lst:ps} shows the running container and Figure~\ref{fig:app} the shop in the browser.
+
+\begin{lstlisting}[style=yamlcode,caption={\file{docker-compose.yml}.},label={lst:compose}]
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: juice_shop
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+\end{lstlisting}
+
+\needspace{6\baselineskip}
+\begin{lstlisting}[style=out,caption={Running container.},label={lst:ps}]
+$ docker compose ps
+NAME         IMAGE                          SERVICE      STATUS          PORTS
+juice_shop   bkimminich/juice-shop:latest   juice-shop   Up 19 minutes   127.0.0.1:3000->3000/tcp
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{p1-5-juice-shop-localhost.png}
+  \caption{Juice Shop served at \code{http://localhost:3000}.}
+  \label{fig:app}
+\end{figure}
+
+Two points about this set-up:
+\begin{itemize}
+  \item The container runs the \textbf{pre-built image from Docker Hub}, built by the Juice Shop maintainers, not an image built from our \file{Dockerfile}. What runs locally is therefore not necessarily the code in our repository.
+  \item \code{latest} is a \textbf{mutable tag}. \code{docker image inspect} showed that it resolved to the digest \code{bf5cb003}\ldots\code{558148f}, but the next pull may bring a different image. This is a reproducibility and supply-chain problem, modelled as threat T4. Pinning by digest (\code{image: bkimminich/juice-shop@sha256:\ldots}) is the strongest form of pinning; it is the same idea as the pinned \code{rev} of Phase~3 and the SHA-pinned actions of Phase~4.
+\end{itemize}
+
+\subsection{Reflection: why do we bind to localhost?}\label{sec:1-6}
+% TODO (own words): rewrite this 3-line reflection in your own words.
+\begin{quote}
+Juice Shop is vulnerable on purpose, so anyone who can reach it can exploit it.
+Publishing the port on \code{127.0.0.1} makes it reachable only through the loopback interface of the host; without the IP, Docker publishes on \code{0.0.0.0} and the shop would be open to everyone on the same network (for example, the university Wi-Fi).
+Binding to localhost reduces the attack surface: the host becomes a trust boundary that only the developer crosses.
+\end{quote}
+
+We tested this (Listing~\ref{lst:curl}): through the loopback interface the shop answers \code{200 OK}; through the LAN address of the same machine (\code{192.168.1.122}) the connection is refused in 2\,ms, because nothing listens on that interface. Binding to localhost is also safer than relying on the host firewall, because the port-publishing rules of Docker can bypass it.
+
+\begin{lstlisting}[style=out,caption={The shop answers on loopback and refuses connections on the LAN address.},label={lst:curl}]
+$ curl -I http://127.0.0.1:3000
+HTTP/1.1 200 OK
+...
+$ curl -I --max-time 5 http://192.168.1.122:3000
+curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't connect to server
+\end{lstlisting}
+
+% =====================================================================
+\section{Phase 2: Practical threat modelling with OWASP Threat Dragon}
+
+\subsection{Draw a Data Flow Diagram}\label{sec:2-3}
+We drew a single STRIDE diagram, \emph{``Juice Shop: Application and Pipeline DFD''} (Figure~\ref{fig:dfd}), with two parts: the application required by the statement, and the pipeline we plan to build (Developer $\rightarrow$ local environment $\rightarrow$ GitHub repository $\rightarrow$ Actions runner $\rightarrow$ Docker registry). Modelling both in one diagram gives the two trust boundaries and gives us the pipeline elements needed to apply the OWASP Top~10 CI/CD Security Risks, which the statement uses as a guide.
+
+\subsection{Components, data flows and trust boundaries}\label{sec:2-4}
+Table~\ref{tab:elements} lists the nine elements of the diagram: who interacts with the system (external entities), which components process data (processes) and where data is stored (data stores). Table~\ref{tab:flows} lists the data flows. The first four elements and the Docker Container Boundary are the mandatory components of the statement.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Elements of the DFD.}
+\label{tab:elements}
+\begin{tabularx}{\textwidth}{@{}P{3.3cm}P{2.3cm}L@{}}
+\toprule
+\textbf{Element} & \textbf{Type} & \textbf{Description and relevant properties} \\
+\midrule
+Customer / User & External entity & End user of the web shop. \\
+Web Browser & Process & Renders the Angular single-page application. \\
+Juice Shop Application & Process & Node.js/Express backend and Angular frontend from the \code{bkimminich/juice-shop} image; runs as non-root user 65532; web application that handles card payments. \\
+Juice Shop Database & Data store & SQLite (Sequelize), recreated at each start; stores credentials; not encrypted. \\
+\midrule
+Developer & External entity & Writes and commits code. \\
+Local Dev Environment & Process & Workstation with Git, Docker and the pre-commit secret-scanning hook. \\
+GitHub Repository & Data store & Private repository with the source code and workflows; stores credentials (the intentional secrets of Juice Shop). \\
+GitHub Actions Runner & Process & Ephemeral GitHub-hosted runner with a \code{GITHUB\_TOKEN}; runs the CI/CD workflows. \\
+Docker Registry & Data store & Stores and serves the image (Docker Hub); images are not signed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Trust boundaries.} The diagram has two:
+\begin{itemize}
+  \item \textbf{Docker Container Boundary} (application and database): separates what runs isolated inside the container from the host and the browser. The HTTP flows and the image pull cross it.
+  \item \textbf{GitHub (CI/CD) Boundary} (repository and runner): the point where code leaves the developer's machine and enters third-party infrastructure. This is where the OWASP CI/CD risks live. \code{git push} and \code{Push image} cross it.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Data flows and their properties (flows 1--5 are the mandatory ones).}
+\label{tab:flows}
+\begin{tabularx}{\textwidth}{@{}C{0.4cm}P{3.0cm}LP{2.3cm}C{1.1cm}C{1.1cm}P{1.7cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Flow} & \textbf{From $\rightarrow$ To} & \textbf{Protocol} & \textbf{Encr.} & \textbf{Public net.} & \textbf{Crosses boundary} \\
+\midrule
+1 & User requests & User $\rightarrow$ Browser & UI interaction & no & no & -- \\
+2 & HTTP requests & Browser $\rightarrow$ Juice Shop & HTTP & \textbf{no} & no$^{a}$ & Docker \\
+3 & HTTP responses & Juice Shop $\rightarrow$ Browser & HTTP & \textbf{no} & no & Docker \\
+4 & Read/write operations & Juice Shop $\rightarrow$ Database & SQL (SQLite) & no & no & -- \\
+5 & Retrieved data & Database $\rightarrow$ Juice Shop & SQL (SQLite) & no & no & -- \\
+\midrule
+6 & Write code / commit & Developer $\rightarrow$ Local Dev Env. & local & no & no & -- \\
+7 & git push & Local Dev Env. $\rightarrow$ Repository & HTTPS (Git) & yes & yes & GitHub \\
+8 & Trigger workflow / checkout & Repository $\rightarrow$ Runner & HTTPS & yes & no & -- (inside) \\
+9 & Push image & Runner $\rightarrow$ Registry & HTTPS & yes & yes & GitHub \\
+10 & Pull image & Registry $\rightarrow$ Juice Shop & HTTPS & yes & yes & Docker \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.2em}\parbox{\textwidth}{\scriptsize $^{a}$ Only \code{127.0.0.1} (Section~\ref{sec:1-6}).}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{JuiceShop_DFD.png}
+  \caption{Data Flow Diagram exported from Threat Dragon.}
+  \label{fig:dfd}
+\end{figure}
+
+\subsection{Identify and document threats}\label{sec:2-5}
+We identified \textbf{11 threats}: five on the pipeline, guided by the OWASP Top~10 CI/CD Security Risks, and six on the application, guided by the OWASP Top~10:2021. Together they cover the six STRIDE categories. Table~\ref{tab:threats} summarises them; the descriptions in the model are longer. Where the weakness can be seen in our repository, the table points to the file and line.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Threats in the model.}
+\label{tab:threats}
+\begin{tabularx}{\textwidth}{@{}P{0.55cm}LP{2.3cm}C{0.75cm}P{2.2cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Threat and short description} & \textbf{Component} & \textbf{STR.} & \textbf{OWASP ref.} \\
+\midrule
+T1 & \textbf{Secret committed to the repository.} Keys or credentials pushed to the repository stay readable in the full Git history. Secrets are already there: \file{ctf.key}, RSA private key at \file{lib/insecurity.ts:21}. & GitHub Repository & I & CICD-SEC-6 \\
+T2 & \textbf{Unreviewed or malicious code pushed to main.} With no branch protection or required review, any push (or a stolen account) reaches \code{main} and flows into the pipeline and the image. & git push (flow) & T & CICD-SEC-1 \\
+T3 & \textbf{Poisoned pipeline execution / untrusted actions.} Modified workflows or third-party actions on mutable tags run attacker code on the runner, with the \code{GITHUB\_TOKEN} and the secrets. & GitHub Actions Runner & E & CICD-SEC-4, -5, -8 \\
+T4 & \textbf{Unpinned or tampered container image.} \code{:latest} can point to a different image on each pull, and the image is not signed or verified (\file{docker-compose.yml:3}). & Pull image (flow) & T & CICD-SEC-9 \\
+T5 & \textbf{Vulnerable third-party dependencies.} Outdated packages with known CVEs (\code{jsonwebtoken} 0.4.0, \code{express-jwt} 0.1.3, \code{sanitize-html} 1.4.2 in \file{package.json}) allow token forgery, authentication bypass or XSS. & Juice Shop Application & E & CICD-SEC-3; A06:2021 \\
+T6 & \textbf{SQL injection.} User input is concatenated into SQL queries in login and search (\file{routes/login.ts:34}, \file{routes/search.ts:23}): login bypass, reading or changing the database. & Juice Shop Application & T & A03:2021 \\
+T7 & \textbf{XSS steals the session token.} Injected script reads the JWT, which the frontend keeps in \code{localStorage} and in a cookie it writes itself (\file{login.component.ts:150,153}). & Web Browser & I & A03:2021 \\
+T8 & \textbf{Account impersonation.} Takeover through weak or default passwords, credential stuffing or a forged token. & Customer / User & S & A07:2021 \\
+T9 & \textbf{Unauthorized access to stored data.} Users, passwords hashed with unsalted MD5 (\file{lib/insecurity.ts:41}, \file{models/user.ts:73}) and payment cards are stored without encryption. & Juice Shop Database & I & A02:2021 \\
+T10 & \textbf{Unsigned commits and insufficient audit trail.} Changes cannot be reliably attributed and attacks on the pipeline may go unnoticed. & GitHub Repository & R & CICD-SEC-10 \\
+T11 & \textbf{Denial of service through resource-exhausting requests.} XML entity expansion and YAML bombs accepted by the complaint upload (\file{routes/fileUpload.ts}), rate limiting on a few endpoints only, no CPU or memory limits on the container. & Juice Shop Application & D & A04/A05:2021 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Propose mitigations}\label{sec:2-6}
+We proposed one mitigation per threat and recorded it in the \emph{Mitigation} field of the model. As the statement allows, we used an LLM (Claude Opus 5.5) to help propose them, and we reviewed each one before accepting it. Table~\ref{tab:mitigations} summarises them and shows where in the lab each control is, or will be, implemented.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Proposed mitigations and where they appear in the lab.}
+\label{tab:mitigations}
+\begin{tabularx}{\textwidth}{@{}P{0.55cm}LP{4.4cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Proposed mitigation (summary)} & \textbf{Where in the lab} \\
+\midrule
+T1 & Gitleaks pre-commit hook; Gitleaks job in CI over the full history; push protection; keep secrets out of the code; rotate any exposed secret. & \textbf{A1 Phase 3} (hook, done); A3 Phase 5a (CI job) \\
+T2 & Branch protection on \code{main}: pull request with review, required status checks, no direct or force pushes. & A3 (gates) \\
+T3 & Pin actions to full commit SHAs; least-privilege \code{permissions}; never run untrusted PR code with access to secrets; restrict allowed actions. & \textbf{A1 Phase 4} (repository settings and \file{hello-world.yml}, done); A2 (\file{ci.yml}) \\
+T4 & Pin the image by digest (or at least a version tag); build it in our pipeline, sign it and verify the signature before running it (cosign); scan it with Trivy. & A2 (build and Trivy); A3 (container gate) \\
+T5 & SCA in CI (Dependency-Check, \code{npm audit}); upgrade or replace packages; automated updates (Dependabot). & A2 (SCA) \\
+T6 & Parameterised queries / ORM bindings instead of string concatenation; input validation; SAST (Semgrep). & A2 (SAST); A3 (SAST gate) \\
+T7 & Context-aware output encoding and sanitisation; restrictive Content-Security-Policy; session token in an HttpOnly, Secure, SameSite cookie. & A2 SAST (partial) \\
+T8 & Strong password policy; rate limiting and account lockout; MFA; correct JWT validation with a maintained library. & Residual risk (application code) \\
+T9 & Salted slow hashing (bcrypt/argon2); encryption at rest; least-privilege database access; card tokenisation. & Residual risk (application code) \\
+T10 & Require signed commits; enable and review audit logs; keep workflow run logs; alert on suspicious activity. & Residual risk \\
+T11 & Reject or limit XML/YAML uploads (no entity expansion, size and depth limits, parse timeouts); global rate limiting; CPU and memory limits on the container; monitor availability. & Residual risk (container limits could go in \file{docker-compose.yml}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Rank the three most urgent threats}\label{sec:2-7}
+% TODO (own words): rewrite the justifications of Table 6 (tab:group) in your own words.
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Our risk ranking (Risk = L $\times$ I).}
+\label{tab:group}
+\begin{tabularx}{\textwidth}{@{}P{0.55cm}P{2.6cm}C{0.3cm}C{0.3cm}C{0.6cm}C{1.1cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Threat} & \textbf{L} & \textbf{I} & \textbf{Risk} & \textbf{Level} & \textbf{Justification} \\
+\midrule
+T1 & Secret committed & H & H & 9 & \High & It has already happened (\file{ctf.key}, RSA key in \file{lib/insecurity.ts}) and nothing yet stops new secrets. A leaked secret gives direct access (e.g.\ signing tokens) and stays in the Git history forever. \\
+T2 & Unreviewed code on main & M & H & 6 & \High & No branch protection, so any push reaches \code{main}; with a small team of three, an attack needs a compromised account or a malicious member. If it happens, the code goes straight into the build and the image. \\
+T3 & Poisoned pipeline & L & H & 3 & \Med & The pipeline does not exist yet and the private repository gets no outside pull requests. If it happens, the attacker runs code with the pipeline's token and secrets and compromises everything it produces. \\
+T4 & Unpinned image & M & M & 4 & \Med & \code{latest} is mutable and not verified on pull, but the image comes from a known maintainer (an OWASP project) and runs isolated, bound to localhost. \\
+T5 & Vulnerable dependencies & M & M & 4 & \Med & Known CVEs with public exploits exist, but exploiting them needs access to the app, which is only on localhost; the impact stays inside the app. \\
+T6 & SQL injection & M & H & 6 & \High & The flaw is visible in the code and simple payloads exploit it, though only from localhost. It allows login bypass and reading or changing the whole database. \\
+T7 & XSS steals token & L & M & 2 & \Low & Needs a victim to open malicious content in an app that runs locally and has no other users. The impact is one stolen session. \\
+T8 & Account impersonation & L & H & 3 & \Med & The app is not exposed, so there are no real users to attack remotely. If it happens (e.g.\ the admin account), the attacker controls the account or the shop. \\
+T9 & Access to stored data & M & H & 6 & \High & Unsalted MD5 passwords and unencrypted cards; T6 makes access easy. The impact is the exposure of credentials and payment data. \\
+T10 & Unsigned commits & M & L & 2 & \Low & No commit is signed and there is no audit trail, but the threat only happens if a member denies a change or an attacker with a stolen account hides one, which is not likely in a small team. The impact is low: it does not cause a compromise by itself, it only makes an incident harder to investigate. \\
+T11 & Denial of service & M & M & 4 & \Med & XML/YAML uploads are accepted and rate limiting is sparse, but only from localhost. The impact is temporary unavailability: the container restarts and no data is lost. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Our ranking in the $3\times3$ risk matrix (cell: Risk value and threats).}
+\label{tab:matrix}
+\begin{tabular}{@{}r|C{3.2cm}|C{3.2cm}|C{3.2cm}|@{}}
+\multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{Impact}} \\
+\multicolumn{1}{c}{\textbf{Likelihood}} & \multicolumn{1}{c}{Low} & \multicolumn{1}{c}{Medium} & \multicolumn{1}{c}{High} \\
+\cline{2-4}
+High   & \cellcolor{riskmed}3: -- & \cellcolor{riskhigh}6: -- & \cellcolor{riskhigh}9: \textbf{T1} \\ \cline{2-4}
+Medium & \cellcolor{risklow}2: T10 & \cellcolor{riskmed}4: T4, T5, T11 & \cellcolor{riskhigh}6: T2, \textbf{T6}, \textbf{T9} \\ \cline{2-4}
+Low    & \cellcolor{risklow}1: -- & \cellcolor{risklow}2: T7 & \cellcolor{riskmed}3: T3, T8 \\ \cline{2-4}
+\end{tabular}
+
+\vspace{0.3em}{\footnotesize Result: 4 High (T1, T2, T6, T9), 5 Medium, 2 Low (T7, T10).}
+\end{table}
+
+\textbf{Scale.} Likelihood (L) and Impact (I) take the values Low, Medium, High = 1, 2, 3, and Risk = L $\times$ I. The products can only be 1, 2, 3, 4, 6 or 9, so the numbers simply encode the usual qualitative $3\times3$ matrix: 6--9 is \textbf{High} (M$\times$H, H$\times$M, H$\times$H), 3--4 is \textbf{Medium} (L$\times$H, H$\times$L, M$\times$M) and 1--2 is \textbf{Low}. A stricter threshold such as 7--9 would leave only H$\times$H as High.
+
+\textbf{Criteria.} Likelihood is the chance that the threat is actually carried out, not the chance that the weakness exists. We judged it in the real context of the lab: the app is only reachable on \code{127.0.0.1}, the repository is private, the team is small (three members) and the pipeline does not exist yet. This lowers the likelihood of the threats that need outside access. We judged impact as if the shop held real data (credentials, payments, code, image). Table~\ref{tab:group} shows our ranking; the Score and Severity fields of the model hold these values. Table~\ref{tab:matrix} places the threats in the matrix.
+
+\textbf{Our top 3} (from Table~\ref{tab:group}).
+\begin{enumerate}
+  \item \textbf{T1, Secret committed} (Risk 9).
+  \item \textbf{T6, SQL injection} (Risk 6).
+  \item \textbf{T9, Unauthorized access to stored data} (Risk 6).
+\end{enumerate}
+T2, T6 and T9 tie at 6, all with High impact. We broke the tie by \textbf{concrete evidence in the code and ease of exploitation}: T6 is visible in the code, needs only a payload, and is the way into T9; T9 has concrete evidence (unsalted MD5) and becomes directly reachable through T6. T2 is a missing control that can only be exploited through a compromised account or a malicious developer, so it comes fourth.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Our ranking compared with the LLM's (same scale and level mapping).}
+\label{tab:compare}
+\begin{tabularx}{\textwidth}{@{}P{0.55cm}C{3.4cm}C{3.4cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Ours (L$\times$I = Risk)} & \textbf{LLM (L$\times$I = Risk)} & \textbf{Difference} \\
+\midrule
+T1 & H$\times$H = 9 High & H$\times$M = 6 High & LLM lowers the impact \\
+T2 & M$\times$H = 6 High & M$\times$M = 4 Medium & LLM lowers the impact \\
+T3 & L$\times$H = 3 Medium & M$\times$H = 6 High & LLM raises the likelihood \\
+T4 & M$\times$M = 4 Medium & L$\times$H = 3 Medium & axes swapped, same level \\
+T5 & M$\times$M = 4 Medium & M$\times$H = 6 High & LLM raises the impact \\
+T6 & M$\times$H = 6 High & M$\times$H = 6 High & same \\
+T7 & L$\times$M = 2 Low & M$\times$M = 4 Medium & LLM raises the likelihood \\
+T8 & L$\times$H = 3 Medium & M$\times$H = 6 High & LLM raises the likelihood \\
+T9 & M$\times$H = 6 High & M$\times$H = 6 High & same \\
+T10 & M$\times$L = 2 Low & M$\times$L = 2 Low & same \\
+T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Top 3} \quad Ours: 1.~T1 (9), 2.~T6 (6), 3.~T9 (6) \qquad LLM: 1.~T3 (6), 2.~T1 (6), 3.~T6 (6) \qquad Common: T1, T6} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{LLM ranking.} We then asked an LLM (Claude Opus 5.5) to rate the same 11 threats, with the same system description and scale, and to give its top 3. Its top 3 was \textbf{T3, T1, T6}. Six threats tied at Risk 6, and it broke the tie with three rules in order: (1) causes before consequences, which removes T8 and T9 because they mostly happen through T1, T5 and T6; (2) repository and pipeline threats before threats inside the running app, because they affect every build and can be fixed, while T5 and T6 are deliberate and can only be contained; (3) within each group, impact and then ease of exploitation. Table~\ref{tab:compare} compares both rankings.
+
+\textbf{Comparison.} % TODO (own words): adapt this discussion.
+\begin{itemize}
+  \item \textbf{Agreement.} Two of the three threats in the top are the same (T1 and T6). T6, T9, T10 and T11 have the same score and T4 the same level. Both rankings see T6 as the way in and T9 as what makes the damage worse.
+  \item \textbf{T3 first for the LLM, Risk 3 for us.} The LLM ranked by urgency and cost of fixing, not only by risk: the pipeline is not written yet, so pinning actions by SHA and using a read-only token cost almost nothing now, and a poisoned pipeline would also trigger T1 and T2. We ranked by risk only. Risk is not the same as priority of action; in practice we applied these controls already in Phase~4 (Section~\ref{sec:4-1}).
+  \item \textbf{T1 impact (High for us, Medium for the LLM).} We rated the type of threat (what a leaked secret can do); the LLM rated the concrete case (the current key only signs JWTs of a localhost app and is already public upstream), and noted that it becomes 9 as soon as real CI credentials exist. Both readings are valid; ours is more conservative.
+  \item \textbf{T5 and T8 (higher for the LLM).} The LLM looked at chains of threats: \code{jsonwebtoken} 0.4.0 (CVE-2015-9235, algorithm confusion using the public key that the app serves in \code{/encryptionkeys}) lets an attacker forge an admin token, and T8 is reached through T1, T5 and T6. We rated each threat in isolation.
+  \item \textbf{T4 and the limits of the matrix.} The LLM sees T4 as rare but severe (L$\times$H), we see it as likely but contained (M$\times$M): the same Medium level for two cases that call for different responses. The same happens with T3 and T8, both at Risk 3 in our ranking.
+  \item \textbf{Ties.} The LLM had six threats at Risk 6 (we had three, plus T1 at 9). A three-level scale separates threats poorly, so both of us needed an extra tie-break rule. The LLM itself suggested a 1--5 scale or a separate exploitability factor.
+\end{itemize}
+
+\textbf{Checking the LLM's claims.} Some statements in the answer were not accurate:
+\begin{itemize}
+  \item T4: ``it would run arbitrary code on your host through Docker'' is exaggerated. The code would run inside the container (distroless, non-root user 65532); reaching the host needs a container escape.
+  \item T3 assumes a write-scoped \code{GITHUB\_TOKEN}. In our repository the default token is read-only (Section~\ref{sec:4-1}) and the workflow declares \code{contents: read}.
+  \item T1 recommends GitHub push protection and secret scanning, which are not available on our private free repository (Section~\ref{sec:3-7}); Gitleaks in the pre-commit hook and in CI is our alternative.
+  \item T6 mentions ``your DAST scan''; the planned pipeline has SAST, SCA and container scanning, not DAST.
+  \item CVE-2015-9235 and the tj-actions/changed-files incident (March 2025) that it cites are correct.
+\end{itemize}
+In short, the LLM was useful to spot chains (T5$\rightarrow$T8, T6$\rightarrow$T9) and real incidents, and to separate the concrete secret from the type of threat. We were more conservative about the pipeline that does not exist yet and about potential impact. Since the LLM also made inaccurate claims, the final ranking stored in the model is ours.
+
+\subsection{Export the model and the diagram}\label{sec:2-8}
+\begin{itemize}
+  \item \textbf{Model:} delivered with this report as a separate JSON file. It follows the Threat Dragon v2 schema (version 2.6.2): one diagram with 9 elements, 2 trust boundaries and 10 data flows, and 11 threats, all \emph{Open}, each with a mitigation, a score and a severity (4 High, 5 Medium, 2 Low). Final version in commit \code{dff01a1d2}.
+  \item \textbf{Diagram:} exported from the app as an image (Figure~\ref{fig:dfd}). The image export does not show which elements have open threats; the report generated by Threat Dragon does (Figure~\ref{fig:dfdred}).
+  \item \textbf{Threat Dragon report} (7 pages): executive summary (11 threats, 0 mitigated, 4 High, 5 Medium, 2 Low), the diagram, and the threats of each element with description, mitigation, severity and score.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=3,trim=5 725 100 95,clip,width=0.75\textwidth]{p2-8-threat-dragon-report.pdf}
+  \caption{The DFD in the Threat Dragon report: elements and flows with open threats are drawn in red.}
+  \label{fig:dfdred}
+\end{figure}
+
+% =====================================================================
+\section{Phase 3: Pre-commit secret scanning (shift left)}
+
+\subsection{Install the framework}\label{sec:3-1}
+We installed pre-commit with \code{brew install pre-commit} (version 4.7.0). The statement suggests \code{apt} or \code{pip}; on macOS, Homebrew plays the role of \code{apt}, and a global \code{pip install} is blocked by the Homebrew Python (PEP 668, ``externally managed environment''). We did not install Gitleaks separately: on its first run, the hook fetches the Gitleaks source at the pinned revision and builds it in an isolated environment under \file{~/.cache/pre-commit}.
+
+\subsection{Configure Gitleaks}\label{sec:3-2}
+We created \file{.pre-commit-config.yaml} at the root of the repository with the official hook, exactly as in the statement (Listing~\ref{lst:precommit}).
+
+\begin{lstlisting}[style=yamlcode,caption={\file{.pre-commit-config.yaml}.},label={lst:precommit}]
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+\end{lstlisting}
+
+\subsection{Install the hook and explain the configuration}\label{sec:3-3}
+\code{pre-commit install} wrote \file{.git/hooks/pre-commit}. This is a small script that Git runs before creating each commit; it calls pre-commit with \code{-{}-config=.pre-commit-config.yaml -{}-hook-type=pre-commit}, and if any hook fails, the commit is aborted. Files in \file{.git/hooks/} are not versioned: the configuration travels with the repository, but every clone must run \code{pre-commit install} again (this matters in Section~\ref{sec:3-7}). Table~\ref{tab:keys} explains each key.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Keys of \file{.pre-commit-config.yaml}.}
+\label{tab:keys}
+\begin{tabularx}{\textwidth}{@{}P{1.3cm}L@{}}
+\toprule
+\textbf{Key} & \textbf{Meaning} \\
+\midrule
+\code{repos} & List of repositories that provide hooks. Each list item (\code{-}) is one source of hooks; there can be several. \\
+\code{repo} & URL of the Git repository that publishes the hook: here the official Gitleaks repository, whose \file{.pre-commit-hooks.yaml} file defines the hooks it offers (command, language, \ldots). \\
+\code{rev} & The version (tag or commit) \emph{of the hook repository}, not of the pre-commit framework (4.7.0). pre-commit checks out exactly \code{v8.28.0} and builds Gitleaks from it. \\
+\code{hooks} & List of the hooks of that repository that we enable (a repository can offer several). \\
+\code{id} & Identifier of the hook, as defined in the repository's \file{.pre-commit-hooks.yaml}: \code{gitleaks}. In v8.28.0 that file defines three hooks: \code{gitleaks} (built with Go), \code{gitleaks-docker} and \code{gitleaks-system} (uses an installed binary). \code{gitleaks} runs \code{gitleaks git -{}-pre-commit -{}-redact -{}-staged -{}-verbose}: it scans only the staged changes and hides (redacts) the secret in its output. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Why \code{rev} is pinned.}
+\begin{itemize}
+  \item \textbf{Reproducibility:} every developer and every run uses the same Gitleaks version and rules, so the result of the hook does not change without a change in our repository.
+  \item \textbf{Supply chain:} the hook is third-party code that runs on the developer's machine at every commit, with the developer's permissions (SSH keys, tokens, source code). If \code{rev} were a branch (e.g.\ \code{master}), every new installation would fetch whatever is there at that moment: a compromised Gitleaks repository would run malicious code on the developers' machines, and a buggy release could silently let secrets through. It is the same principle as threats T3 and T5: third-party dependencies are fixed and updated on purpose.
+  \item \textbf{Controlled updates:} changing the version becomes an explicit change to the configuration (\code{pre-commit autoupdate}), reviewed and committed like any other change.
+  \item \textbf{Limitation:} a Git tag is only a name that points to a commit, and whoever controls the source repository can delete \code{v8.28.0} and create it again pointing to another commit. A commit SHA is a hash of the content, so it cannot be moved. Immutable pinning uses the SHA (\code{pre-commit autoupdate -{}-freeze} writes the SHA with the tag as a comment). This is not theoretical: in the tj-actions/changed-files incident (March 2025) the attackers moved the tags of a GitHub Action to a malicious commit. It is the same idea as \code{latest} versus the image digest (T4). We kept the tag from the statement.
+\end{itemize}
+
+\subsection{Test the secret-scanning hook}\label{sec:3-4}
+We staged \file{.pre-commit-config.yaml} and committed it: commit \code{4a950e149} ``feat: Testing gitleaks functionalities''. On this first run, pre-commit built the Gitleaks v8.28.0 environment and the hook passed, so the commit was created. The commit was made from VS Code, which does not show hook output, so we ran the hook again in the terminal on the same file (Listing~\ref{lst:passed}).
+
+\begin{lstlisting}[style=out,caption={Hook run on the clean configuration file (\file{p3-4-hook-passed.txt}; ASCII banner omitted).},label={lst:passed}]
+$ pre-commit run gitleaks --files .pre-commit-config.yaml --verbose
+Detect hardcoded secrets.................................................Passed
+- hook id: gitleaks
+- duration: 0.02s
+4:27PM INF 0 commits scanned.
+4:27PM INF scanned ~0 bytes (0) in 14.2ms
+4:27PM INF no leaks found
+$ git log --oneline -1
+4a950e149 (HEAD -> main) feat: Testing gitleaks functionalities
+\end{lstlisting}
+
+The output says ``scanned $\sim$0 bytes'' because the hook runs \code{gitleaks git -{}-pre-commit -{}-staged}: it scans only what is staged, and when we re-ran it nothing was staged. In other words, \textbf{the hook only sees the changes of the commit being made}, never the rest of the repository or its history. The secrets that Juice Shop already contains (\file{ctf.key}, the RSA key in \file{lib/insecurity.ts}) are not detected by this control; that is the job of the full-history Gitleaks scan in CI (Exercise~3, Phase~5a).
+
+\subsection{Test with a fake secret}\label{sec:3-5}
+\needspace{4\baselineskip}
+We created \file{test-secret.txt} with the invented key of the statement (masked in this report, see Section~\ref{sec:3-6}):
+\begin{lstlisting}[style=out]
+AWS_ACCESS_KEY_ID = "AKIAQWERTY**********"
+\end{lstlisting}
+We staged it and tried to commit with \code{git commit -m "test: fake secret"}. The hook blocked the commit (Figure~\ref{fig:blocked}, Listing~\ref{lst:blocked}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{p3-5-fake-secret-blocked.png}
+  \caption{Commit blocked by the Gitleaks hook; rule \code{aws-access-token} (\file{p3-5-fake-secret-blocked.png}).}
+  \label{fig:blocked}
+\end{figure}
+
+\begin{lstlisting}[style=out,caption={Blocked commit and unchanged history (\file{p3-5-fake-secret-blocked.txt}; key masked, banner omitted).},label={lst:blocked}]
+$ git add test-secret.txt
+$ git commit -m "test: fake secret"
+Detect hardcoded secrets.................................................Failed
+RuleID:      aws-access-token
+4:28PM WRN leaks found: 1
+$ git log --oneline -1        # no new commit was created
+4a950e149 feat: Testing gitleaks functionalities
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{Result:} the hook failed (exit code 1) and Git aborted the commit; the history stayed at \code{4a950e149}.
+  \item \textbf{Rule that fired:} \code{aws-access-token}, which matches the format of an AWS access key ID (the prefix \code{AKIA} followed by 16 upper-case letters or digits); entropy 3.98.
+  \item \textbf{Redaction:} the secret is shown as \code{REDACTED} (\code{-{}-redact}), so the hook output itself does not expose it again (for example in a CI log).
+  \item \textbf{Location and fingerprint:} the finding names the file, the line and a fingerprint, \code{test-secret.txt:aws-access-token:1}. The fingerprint is what a \file{.gitleaksignore} entry would use to accept a false positive.
+  \item \textbf{Detected at the first attempt:} we did not need to change the value. Gitleaks ignores some well-known documentation keys (such as the example key in the AWS documentation, which ends in \code{EXAMPLE}); the value of the statement is not one of them and has enough entropy.
+\end{itemize}
+The screenshot comes from a repetition of the test for the capture (4:47\,PM), with the same result as the run in the text log (4:28\,PM).
+
+\subsection{Remove the test file}\label{sec:3-6}
+We removed the file from the staging area and from disk (\code{git rm -{}-cached test-secret.txt}, then \code{rm test-secret.txt}); \code{git status} no longer listed it. The statement then asks for a normal commit of \file{.pre-commit-config.yaml}, but that file had already been committed in Section~\ref{sec:3-4} and had not changed. The normal commit of this point was therefore the commit of our Phase~3 notes and evidence, which the hook let through (Listing~\ref{lst:normal}).
+
+\needspace{8\baselineskip}
+\begin{lstlisting}[style=out,caption={Normal commit after removing the fake secret (\file{p3-6-commit-passed.txt}).},label={lst:normal}]
+$ git add lab/
+$ git commit -m "docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook"
+Detect hardcoded secrets.................................................Passed
+[main aa729d354] docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook
+ 3 files changed, 111 insertions(+)
+\end{lstlisting}
+
+\textbf{A real false positive.} The first attempt of this commit was blocked: our notes and the text log of Section~\ref{sec:3-5} contained the fake key written in full (rule \code{aws-access-token}). Gitleaks cannot tell an invented key in documentation from a real one; it matches the format and blocks. We considered three options: mask the value, add the fingerprints to a \file{.gitleaksignore}, or add an inline \code{gitleaks:allow} comment. We masked it (\code{AKIAQWERTY**********}), so the value never enters the history; fingerprints include line numbers and break when the file changes, and tuning Gitleaks belongs to Exercise~3.
+
+The fake key is, however, already in the repository through our transcription of the statement (commit \code{f80e61e14}), which was committed before the hook existed. The full-history scan of Exercise~3 will find it, and we will classify it as a false positive.
+
+\subsection{Discussion: bypass and a server-side control}\label{sec:3-7}
+% TODO (own words): adapt this discussion.
+Table~\ref{tab:bypass} gives two ways in which this control can be bypassed or fail.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Two ways in which the pre-commit control fails.}
+\label{tab:bypass}
+\begin{tabularx}{\textwidth}{@{}P{0.3cm}P{4.6cm}L@{}}
+\toprule
+ & \textbf{How} & \textbf{Why it works} \\
+\midrule
+1 & \code{git commit -{}-no-verify} (or \code{-n}); also \code{SKIP=gitleaks git commit} & Git skips all hooks, so Gitleaks never runs. A developer in a hurry, or convinced that a finding is a false positive, bypasses the control with one flag. \\
+2 & A fresh clone where \code{pre-commit install} was never run, or a commit made in the GitHub web interface & The hook lives in \file{.git/hooks/}, which is not versioned (Section~\ref{sec:3-3}). New clones, other machines, new colleagues and web edits never run it: the control depends on each developer installing it. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We also observed two \textbf{detection limits}: the hook only scans staged changes, so secrets already in the history are never seen (Section~\ref{sec:3-4}); and detection relies on rules and entropy, so a secret in an unknown format or with low entropy passes silently, known example keys are ignored on purpose, and, in the other direction, documentation with an invented key was blocked (Section~\ref{sec:3-6}).
+
+\textbf{Server-side control.} We would add a \textbf{Gitleaks job in GitHub Actions} that runs on every push and pull request and scans the \textbf{full history} (\code{actions/checkout} with \code{fetch-depth: 0}). It runs on GitHub's infrastructure, so it does not depend on the developer's machine, cannot be skipped with \code{-{}-no-verify}, and also finds old secrets. When its failure fails the pipeline, it becomes a gate (Exercise~3, Phase~5a). Its limit is timing: it detects the secret only after the push, when the secret is already on GitHub, so the secret must be rotated (revoked and replaced); deleting it is not enough. Controls that block before the push is accepted are GitHub \textbf{push protection} (secret scanning) and \textbf{branch protection} requiring the Gitleaks check to pass before merging; neither is available on our private free repository, but both are on a public one. The two layers complement each other: the local hook catches secrets early and cheaply (shift left), and the server-side job still detects them when the hook fails or is bypassed (defence in depth).
+
+% =====================================================================
+\section{Phase 4: Basic concepts and CI/CD pipeline (Hello, world!)}\label{sec:phase4}
+The statement ends Phase~4 with a figure only. Following the course plan, we built a hello-world workflow with two jobs linked by \code{needs}, ran it successfully (with run ID) and explain three actions.
+
+\subsection{Preparing GitHub Actions}\label{sec:4-1}
+Actions were disabled in our repository since Phase~1, so that the 17 upstream Juice Shop workflows would not run. Enabling Actions as they were would have triggered, on the next push, at least \file{ci.yml} (heavy tests that spend minutes; a free private repository has 2\,000 minutes per month), \file{codeql-analysis.yml} and \file{lint-fixer.yml}, which runs on every push and commits lint fixes to the repository with a write token. Before enabling Actions we applied the settings in Table~\ref{tab:settings} and disabled the 17 upstream workflows with \code{gh workflow disable} (state \code{disabled\_manually}). We kept their files (reversible with \code{gh workflow enable}), and no run happened before this.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Repository Actions settings, confirmed through the GitHub API (evidence files \file{p4-1-...} and \file{p4-2-hello-world-run.txt}).}
+\label{tab:settings}
+\begin{tabularx}{\textwidth}{@{}P{4.2cm}P{4.6cm}L@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} & \textbf{Why (threat)} \\
+\midrule
+Allowed actions & Selected only: \code{actions/checkout@*}, \code{actions/upload-artifact@*}, \code{actions/download-artifact@*} & Any other action fails at its first step: ``restrict allowed actions'' (T3). Extended in Exercise~2 as needed. \\
+Require actions pinned to a full-length commit SHA & On (\code{sha\_pinning\_required: true}) & SHA pinning becomes enforced by GitHub, not just good practice (T3). \\
+Default workflow permissions & Read; Actions cannot create or approve pull requests & Least privilege for the \code{GITHUB\_TOKEN} (T3). \\
+Upstream workflows (17) & \code{disabled\_manually} & Only our workflow runs; no unwanted runs or commits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The workflow}\label{sec:4-2}
+The full file, \file{.github/workflows/hello-world.yml} (commit \code{2433123c2}), is in Listing~\ref{lst:workflow} (Appendix~\ref{app:workflow}). Its structure:
+\begin{itemize}
+  \item \textbf{Triggers:} \code{on: push}, as in the figure of the statement, plus \code{workflow\_dispatch} (the ``Run workflow'' button, to repeat a run without a commit).
+  \item \textbf{\code{permissions: contents: read}} at the top: the \code{GITHUB\_TOKEN} can only read. The run log confirms it (Listing~\ref{lst:run}).
+  \item \textbf{Job \code{hello}:} checks out the repository, prints ``Hello, world!'', writes \file{hello.txt} with the run context (repository, commit, branch, actor, event, run ID, time) and uploads it as the artifact \code{hello-message}.
+  \item \textbf{Job \code{report}:} \code{needs: hello}; downloads the artifact, prints the file and writes a report to the job summary.
+  \item Context values are read from the runner's \code{GITHUB\_*} environment variables and never interpolated with \code{\$\{\{~\}\}} inside the scripts, which avoids script injection (a form of T3). Each job has \code{timeout-minutes: 5}.
+\end{itemize}
+
+\subsection{The run}\label{sec:4-3}
+The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58. It was the only workflow that ran; the upstream ones stayed disabled.
+
+\begin{lstlisting}[style=out,caption={Run \code{47546995993} (excerpts of \file{p4-2-hello-world-run.txt}; JSON fields reformatted).},label={lst:run}]
+$ gh run view 47546995993
+(*$\checkmark$*) main Hello World (*$\cdot$*) 47546995993
+(*$\checkmark$*) hello in 5s (ID 145757740751)
+(*$\checkmark$*) report in 4s (ID 145757785444)
+
+$ gh run view 47546995993 --json ...
+event: push   conclusion: success   sha: 2433123c2861a0f25a2adadbe27b804991761651
+hello:  started 2026-12-05T17:17:53Z  completed 17:17:58Z  success
+report: started 2026-12-05T17:18:01Z  completed 17:18:05Z  success
+
+$ gh run view 47546995993 --log   (selected lines)
+hello   GITHUB_TOKEN Permissions: Contents: read, Metadata: read
+hello   Download action repository 'actions/checkout@3d3c42e5...' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+hello   SHA256 digest of uploaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
+report  digest-mismatch: error
+report  SHA256 digest of downloaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
+    \caption{Job graph: \code{hello} $\rightarrow$ \code{report} (\file{p4-2-hello-world-graph.png}).}
+  \end{subfigure}
+
+  \vspace{0.5em}
+  \begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-artifact.png}
+    \caption{Artifact \code{hello-message} with its SHA-256 digest (\file{p4-2-hello-world-artifact.png}).}
+  \end{subfigure}
+
+  \vspace{0.5em}
+  \begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-summary.png}
+    \caption{Job summary written by \code{report} (\file{p4-2-hello-world-summary.png}).}
+  \end{subfigure}
+  \caption{Run \code{47546995993} of \file{hello-world.yml} on GitHub.}
+  \label{fig:run}
+\end{figure}
+
+\textbf{Artifact integrity.} The SHA-256 digest of the artifact uploaded by \code{hello} and the digest of the artifact downloaded by \code{report} are the same, and \code{download-artifact} v8 fails by default if they differ (\code{digest-mismatch: error}). This is a small example of the integrity checks that threat T4 (CICD-SEC-9, improper artifact integrity validation) asks for between pipeline stages.
+
+\subsection{Three actions explained}\label{sec:4-4}
+An \textbf{action} is a reusable unit of code, published in a repository and called from a step with \code{uses: owner/repo@version}. A \code{run} step, in contrast, executes shell commands that we write ourselves. Since an action is third-party code that runs with the job's token, we pin it to the full SHA of a commit, with the tag as a comment. Table~\ref{tab:actions} explains the three actions of our workflow.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{The three actions used in \file{hello-world.yml}.}
+\label{tab:actions}
+\begin{tabularx}{\textwidth}{@{}P{3.35cm}P{1.25cm}LP{3.5cm}@{}}
+\toprule
+\textbf{Action} & \textbf{Pinned to} & \textbf{What it does in our workflow} & \textbf{Inputs used} \\
+\midrule
+\code{actions/checkout} & v7.0.1 \code{3d3c42e} & Each job runs on a new, empty runner. This action clones the repository into the runner's workspace at the commit that triggered the run (by default only that commit, \code{fetch-depth: 1}). Without it the job has no code. & \code{persist-credentials: false}: the token is not kept in the Git configuration for later steps, since none of them talks to GitHub. \\
+\code{actions/upload-artifact} & v7.0.2 \code{cf430e0} & Uploads files from the runner to GitHub's storage, attached to the run. It is how results pass between jobs, which run on different machines, and how they are kept for inspection on the run page. & \code{name: hello-message}, \code{path: hello.txt}, \code{retention-days: 7}, \code{if-no-files-found: error} (fail instead of passing silently). \\
+\code{actions/download-artifact} & v8.0.2 \code{9000827} & Downloads an artifact uploaded earlier in the same run to the current job's runner: here \code{report} receives the \file{hello.txt} produced by \code{hello}. It checks the SHA-256 digest of what it downloads. & \code{name: hello-message}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Concepts that the workflow shows:
+\begin{itemize}
+  \item \textbf{Parallel jobs and \code{needs}:} by default jobs run at the same time on different runners; \code{needs: hello} makes \code{report} wait, and it only runs if \code{hello} succeeds.
+  \item \textbf{Artifacts:} since each job has its own machine, files do not pass between jobs by themselves; artifacts are the mechanism. In Exercise~2 this is how the image built in one job will reach the Trivy scan in another.
+  \item \textbf{\code{uses} versus \code{run}:} \code{uses} calls an action (third-party code at a fixed version); \code{run} executes our own shell commands.
+  \item \textbf{Pinning and least privilege:} every action is pinned by SHA (enforced by the repository setting) and the token is read-only. These are the T3 mitigations, already applied in the first workflow.
+\end{itemize}
+
+% ---------------------------- conclusion ----------------------------
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+After this exercise, the following is in place, each with evidence:
+\begin{itemize}
+  \item The intentionally vulnerable app is reachable only from the host (loopback binding, tested in Section~\ref{sec:1-6}).
+  \item New secrets are blocked on the developer machine before they enter the history (T1): the Gitleaks hook blocked a fake AWS key (Section~\ref{sec:3-5}).
+  \item The repository settings and our first workflow already apply the T3 mitigations: allow-listed actions, mandatory SHA pinning and a read-only token (Section~\ref{sec:4-1}).
+  \item A rated threat model of 11 threats (4 High, 5 Medium, 2 Low) is the baseline for the next exercises.
+\end{itemize}
+What stays open:
+\begin{itemize}
+  \item All threats are still \emph{Open}. Exercise~2 adds SAST, SCA and image scanning (T4, T5, T6, and T7 partly); Exercise~3 adds the full-history Gitleaks job (T1 on the server side), the gates (T2) and the traceability matrix with version~2 of the threat model.
+  \item T8 to T11 have no planned control in the pipeline and remain residual risk.
+  \item The private repository on a free account limits branch protection and push protection (T1, T2, T10).
+  \item Known items for the next exercises: the name clash with the upstream \file{ci.yml}, the two lockfiles, and the invented key already in the history (an expected false positive).
+\end{itemize}
+
+% ---------------------------- appendix -------------------------------
+\clearpage
+\appendix
+\section{Deliverables checklist}\label{app:checklist}
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Deliverables of Exercise 1 and where they are answered in this report.}
+\label{tab:deliverables}
+\begin{tabularx}{\textwidth}{@{}P{8.3cm}L@{}}
+\toprule
+\textbf{Deliverable} & \textbf{Where} \\
+\midrule
+Own repository with Juice Shop & Section~\ref{sec:phase1} \\
+Table with 8+ top-level folders/files & Section~\ref{sec:1-4}, Table~\ref{tab:structure} (12 entries) \\
+App running on \code{127.0.0.1:3000}; 3-line reflection & Sections~\ref{sec:1-5}--\ref{sec:1-6}, Figure~\ref{fig:app}, Listings~\ref{lst:ps}--\ref{lst:curl} \\
+DFD with two trust boundaries & Sections~\ref{sec:2-3}--\ref{sec:2-4}, Figure~\ref{fig:dfd}, Tables~\ref{tab:elements}--\ref{tab:flows} \\
+6+ threats with component, STRIDE, description & Section~\ref{sec:2-5}, Table~\ref{tab:threats} (11 threats) \\
+Mitigation per threat & Section~\ref{sec:2-6}, Table~\ref{tab:mitigations} \\
+Top 3 with Risk = Likelihood $\times$ Impact; LLM comparison & Section~\ref{sec:2-7}, Tables~\ref{tab:group}--\ref{tab:compare} \\
+Threat Dragon JSON and diagram image & Section~\ref{sec:2-8}; JSON delivered separately \\
+\code{.pre-commit-config.yaml}; keys and pinned \code{rev} & Sections~\ref{sec:3-2}--\ref{sec:3-3}, Table~\ref{tab:keys} \\
+Commit blocked by Gitleaks and rule that fired & Section~\ref{sec:3-5}, Figure~\ref{fig:blocked} \\
+Test file removed; bypass and server-side control & Sections~\ref{sec:3-6}--\ref{sec:3-7}, Table~\ref{tab:bypass} \\
+\code{hello-world.yml} with two jobs and \code{needs}; run ID & Sections~\ref{sec:4-2}--\ref{sec:4-3}, run \code{47546995993} \\
+Three actions explained & Section~\ref{sec:4-4}, Table~\ref{tab:actions} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Evidence index}\label{app:evidence}
+All evidence files are in \file{lab/a1/evidence/} of the repository, unless another path is given. The Threat Dragon model is delivered separately as \file{JuiceShop_Threat_Model.json}.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Evidence files and what each one proves.}
+\label{tab:evidence}
+\begin{tabularx}{\textwidth}{@{}P{6.3cm}P{1.05cm}L@{}}
+\toprule
+\textbf{File} & \textbf{Section} & \textbf{What it proves} \\
+\midrule
+\file{p1-3-own-repository.txt} & \ref{sec:phase1} & Our own private repository, \code{main} tracking \code{origin}, upstream history plus our commits. \\
+\file{p1-5-juice-shop-localhost.png} & \ref{sec:1-5} & Juice Shop running and served in the browser. \\
+\file{lab/threat-model/JuiceShop_Threat_Model.json} & \ref{sec:2-3}--\ref{sec:2-8} & The threat model: DFD, 11 threats with STRIDE type, mitigation, score and severity (delivered separately). \\
+\file{lab/threat-model/JuiceShop_DFD.png} & \ref{sec:2-4}, \ref{sec:2-8} & The diagram exported as an image. \\
+\file{p2-7-llm-ranking.md} & \ref{sec:2-7} & The LLM's ratings, top 3 and tie-break rules. \\
+\file{p2-8-threat-dragon-report.pdf} & \ref{sec:2-8} & Threat Dragon report: summary (11 threats, 4/5/2), diagram with threatened elements in red, threats per element. \\
+\file{p3-4-hook-passed.txt} & 3.4 & The hook passes on a clean file and scans only staged changes. \\
+\file{p3-5-fake-secret-blocked.png}, \file{.txt} & 3.5 & Commit with a fake key blocked; rule \code{aws-access-token}; no commit created. \\
+\file{p3-6-commit-passed.txt} & 3.6 & Normal commit \code{aa729d354} passes the hook. \\
+\file{p4-1-actions-settings-and-upstream-disabled.txt} & 4.1 & Actions settings via the API; 17 upstream workflows disabled; no runs before. \\
+\file{p4-2-hello-world-run.txt} & 4.1--4.4 & \code{gh run view} output, job times, \code{sha\_pinning\_required: true}, full run log. \\
+\file{p4-2-hello-world-graph.png}, \file{-artifact.png}, \file{-summary.png} & 4.3 & Job graph, artifact digest and job summary on GitHub. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\par\medskip\noindent\begin{minipage}{\textwidth}
+\centering\footnotesize
+\captionof{table}{Commits and workflow run cited in this report.}
+\label{tab:commits}
+\begin{tabularx}{\textwidth}{@{}P{3.2cm}L@{}}
+\toprule
+\textbf{Reference} & \textbf{Content} \\
+\midrule
+\code{f80e61e14} & Lab workspace and transcription of the statement (contains the invented key; expected false positive in Exercise~3). \\
+\code{03d52caf8} & \file{docker-compose.yml} bound to localhost (Phase 1). \\
+\code{dff01a1d2} & Final threat model: 11 threats with scores and severities (Phase 2). \\
+\code{4a950e149} & \file{.pre-commit-config.yaml} committed with the hook active (Phase 3.4). \\
+\code{aa729d354} & Normal commit after removing the fake secret; hook passed (Phase 3.6). \\
+\code{2433123c2} & \file{hello-world.yml} (Phase 4). \\
+Run \code{47546995993} & Successful run of \file{hello-world.yml}: \url{https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\section{Workflow file}\label{app:workflow}
+\lstinputlisting[style=yamlcode,basicstyle=\ttfamily\scriptsize,caption={\file{.github/workflows/hello-world.yml} (commit \code{2433123c2}).},label={lst:workflow}]{../../../.github/workflows/hello-world.yml}
+
+\end{document}
