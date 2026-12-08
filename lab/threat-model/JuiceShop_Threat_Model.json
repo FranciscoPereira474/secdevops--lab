@@ -466,14 +466,14 @@
                   "id": "451a47a9-1d4a-4ec1-9bbf-d78b57a443cf",
                   "title": "Unsigned commits and insufficient audit trail",
                   "status": "Open",
-                  "severity": "Medium",
+                  "severity": "Low",
                   "type": "Repudiation",
                   "description": "Commits are not signed and pipeline activity is not monitored, so a malicious change cannot be reliably attributed to the person who made it and attacks on the pipeline may go unnoticed. OWASP CICD-SEC-10: Insufficient Logging and Visibility.",
                   "mitigation": "Require signed commits on protected branches; enable and review audit logs; retain workflow run logs; alert on suspicious pipeline activity.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 10,
-                  "score": "3"
+                  "score": "2"
                 }
               ]
             }
@@ -626,12 +626,10 @@
                 "text": "Docker Registry"
               },
               "topLine": {
-                "stroke": "#333333",
                 "strokeWidth": 1.5,
                 "strokeDasharray": null
               },
               "bottomLine": {
-                "stroke": "#333333",
                 "strokeWidth": 1.5,
                 "strokeDasharray": null
               }
@@ -1308,7 +1306,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1389,7 +1386,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1477,7 +1473,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1565,7 +1560,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1651,7 +1645,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1737,7 +1730,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1915,7 +1907,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -1996,7 +1987,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 1.5,
                 "targetMarker": {
                   "name": "block"
                 },

@@ -54,7 +54,7 @@ Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course
 | T7 | XSS steals the session token | Web Browser | I | 2 Low | SAST (parcial) |
 | T8 | Account impersonation | Customer / User | S | 3 Medium | Risco residual |
 | T9 | Unauthorized access to stored data | Juice Shop Database | I | 6 High | Risco residual |
-| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | R | 3 Medium | Risco residual |
+| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | R | 2 Low (corrigido de 3 Medium a 8 dez) | Risco residual |
 | T11 | Denial of service through resource-exhausting requests | Juice Shop App | D | 4 Medium | Risco residual (limites de CPU/memória no compose seriam o controlo) |
 
 ## Como o utilizador gosta de trabalhar (além do `CLAUDE.md`)

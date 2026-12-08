@@ -274,6 +274,8 @@ For each threat, rate Likelihood and Impact as Low (1), Medium (2) or High (3), 
   - Na T1 recomenda "GitHub push protection and secret scanning": num repo privado de conta gratuita não estão disponíveis (ver 2.6). Gitleaks (pre-commit e CI) é a alternativa que o lab usa.
   - CVE-2015-9235 e o caso tj-actions estão corretos; a app serve de facto a chave pública (`encryptionkeys/`).
 - **Conclusão (rascunho):** o LLM foi útil para apanhar encadeamentos (T5→T8, T6→T9) e incidentes reais, e para separar o secret concreto do tipo de ameaça; o grupo foi mais conservador nas ameaças do pipeline ainda inexistente e no Impact potencial. O LLM também fez afirmações imprecisas, por isso a decisão final fica com o grupo.
+- **Correção da T10 (8 dez 2026, ao rever o relatório):** tínhamos dado Likelihood H por "nenhum commit é assinado", ou seja, por a fraqueza *existir*. Pela definição habitual (OWASP Risk Rating), Likelihood é a probabilidade de a ameaça *acontecer* (ser explorada), que é a definição que usámos nas outras ameaças (ex.: T2 = M porque precisa de uma conta comprometida). T10 passou a M×L = 2 Low (igual ao LLM). Contagem final: 4 High / 5 Medium / 2 Low. JSON atualizado (score 2, severity Low); o relatório PDF do Threat Dragon (`p2-8`) tem de ser gerado de novo. O relatório passa a definir Likelihood explicitamente nos Criteria.
+- **Grupo de 3 membros:** os textos que diziam "single developer" foram corrigidos no relatório (Criteria, T2, T10). A resposta do LLM (`p2-7-llm-ranking.md`) foi dada com a descrição "one developer"; mantém-se como registo.
 
 
 ### 2.8 Exportar o modelo (JSON) e o diagrama (imagem)
