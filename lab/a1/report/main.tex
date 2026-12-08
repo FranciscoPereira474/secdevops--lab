@@ -627,6 +627,6 @@ An \textbf{action} is a reusable unit of code, published in a repository and cal
 % TODO (own words)
 In this exercise we laid the foundations of the pipeline. Juice Shop runs locally in Docker, bound only to the loopback interface, so the vulnerable application is not exposed to the network. The threat model identifies 11 threats, four of them rated High, each with a proposed mitigation, and it is the reference for the controls we add next. The Gitleaks pre-commit hook stops new secrets before they enter the history, and our first workflow already pins its actions by SHA and runs with a read-only token.
 
-All threats are still open. The pre-commit hook can be bypassed and does not look at the existing history, so it needs a server-side scan behind it. In Exercise~2 we will add SAST, SCA and image scanning to the pipeline, and in Exercise~3 the security gates and the second version of the threat model.
+All threats are still open. The pre-commit hook can be bypassed and does not look at the existing history, so it needs a server-side scan behind it. In Exercise~2 we will add SAST, SCA and image scanning to the pipeline.
 
 \end{document}
