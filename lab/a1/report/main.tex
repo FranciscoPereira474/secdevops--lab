@@ -126,7 +126,7 @@
 
 This report documents Exercise~1 of the DevSecOps Pipeline lab. Its goal is to carry out the first security activities of the software life cycle for a container-based pipeline: we model the threats to the application and to the pipeline we plan to build, we install a client-side secret-scanning control on the developer workstation (\emph{shift left}), and we create a first GitHub Actions workflow. The target is OWASP Juice Shop, an intentionally vulnerable Node.js/Express and Angular web shop; the pipeline runs on GitHub Actions.
 
-All the work was done in our own repository: a clone of Juice Shop that keeps the full upstream history (Section~\ref{sec:phase1}). Sections~1 to~4 follow the four phases of the statement and its points, in the same order. Each technical claim points to its evidence: a figure, a listing, a table, a commit hash or a workflow run ID. Appendix~\ref{app:checklist} maps each item of the deliverables checklist to the section where it is answered, and Appendix~\ref{app:evidence} lists the evidence files and what each one proves.
+All the work was done in our own repository: a clone of Juice Shop that keeps the full upstream history (Section~\ref{sec:phase1}). Sections~1 to~4 follow the four phases of the statement and its points, in the same order. Each technical claim points to its evidence: a figure, a listing, a table, a commit hash or a workflow run ID.
 
 
 % =====================================================================
@@ -433,7 +433,7 @@ T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
 \textbf{Checking the LLM's claims.} Some statements in the answer were not accurate:
 \begin{itemize}
   \item T4: ``it would run arbitrary code on your host through Docker'' is exaggerated. The code would run inside the container (distroless, non-root user 65532); reaching the host needs a container escape.
-  \item T3 assumes a write-scoped \code{GITHUB\_TOKEN}. In our repository the default token is read-only (Section~\ref{sec:4-1}) and the workflow declares \code{contents: read}.
+  \item T3 assumes a write-scoped \code{GITHUB\_TOKEN}. Our workflow declares \code{permissions: contents: read}, and the run log confirms a read-only token (Listing~\ref{lst:run}).
   \item T1 recommends GitHub push protection and secret scanning, which are not available on our private free repository (Section~\ref{sec:3-7}); Gitleaks in the pre-commit hook and in CI is our alternative.
   \item T6 mentions ``your DAST scan''; the planned pipeline has SAST, SCA and container scanning, not DAST.
   \item CVE-2015-9235 and the tj-actions/changed-files incident (March 2025) that it cites are correct.
@@ -457,9 +457,6 @@ In short, the LLM was useful to spot chains (T5$\rightarrow$T8, T6$\rightarrow$T
 % =====================================================================
 \section{Phase 3: Pre-commit secret scanning (shift left)}
 
-\subsection{Install the framework}\label{sec:3-1}
-We installed pre-commit with \code{brew install pre-commit} (version 4.7.0). The statement suggests \code{apt} or \code{pip}; on macOS, Homebrew plays the role of \code{apt}, and a global \code{pip install} is blocked by the Homebrew Python (PEP 668, ``externally managed environment''). We did not install Gitleaks separately: on its first run, the hook fetches the Gitleaks source at the pinned revision and builds it in an isolated environment under \file{~/.cache/pre-commit}.
-
 \subsection{Configure Gitleaks}\label{sec:3-2}
 We created \file{.pre-commit-config.yaml} at the root of the repository with the official hook, exactly as in the statement (Listing~\ref{lst:precommit}).
 
@@ -471,8 +468,8 @@ repos:
       - id: gitleaks
 \end{lstlisting}
 
-\subsection{Install the hook and explain the configuration}\label{sec:3-3}
-\code{pre-commit install} wrote \file{.git/hooks/pre-commit}. This is a small script that Git runs before creating each commit; it calls pre-commit with \code{-{}-config=.pre-commit-config.yaml -{}-hook-type=pre-commit}, and if any hook fails, the commit is aborted. Files in \file{.git/hooks/} are not versioned: the configuration travels with the repository, but every clone must run \code{pre-commit install} again (this matters in Section~\ref{sec:3-7}). Table~\ref{tab:keys} explains each key.
+\subsection{Explain the configuration}\label{sec:3-3}
+We installed the hook with \code{pre-commit install}, which writes \file{.git/hooks/pre-commit}: Git runs it before each commit and aborts the commit if a hook fails. This file is local and not versioned, so every clone must install the hook again (Section~\ref{sec:3-7}). Table~\ref{tab:keys} explains each key of the configuration.
 
 \begin{table}[htbp]
 \centering\small
@@ -500,9 +497,9 @@ repos:
 \end{itemize}
 
 \subsection{Test the secret-scanning hook}\label{sec:3-4}
-We staged \file{.pre-commit-config.yaml} and committed it: commit \code{4a950e149} ``feat: Testing gitleaks functionalities''. On this first run, pre-commit built the Gitleaks v8.28.0 environment and the hook passed, so the commit was created. The commit was made from VS Code, which does not show hook output, so we ran the hook again in the terminal on the same file (Listing~\ref{lst:passed}).
+We staged \file{.pre-commit-config.yaml} and committed it. On this first run, pre-commit built the Gitleaks v8.28.0 environment and the hook passed, so the commit was created. Listing~\ref{lst:passed} shows the hook run on the same file.
 
-\begin{lstlisting}[style=out,caption={Hook run on the clean configuration file (\file{p3-4-hook-passed.txt}; ASCII banner omitted).},label={lst:passed}]
+\begin{lstlisting}[style=out,caption={Hook run on the clean configuration file.},label={lst:passed}]
 $ pre-commit run gitleaks --files .pre-commit-config.yaml --verbose
 Detect hardcoded secrets.................................................Passed
 - hook id: gitleaks
@@ -514,24 +511,19 @@ $ git log --oneline -1
 4a950e149 (HEAD -> main) feat: Testing gitleaks functionalities
 \end{lstlisting}
 
-The output says ``scanned $\sim$0 bytes'' because the hook runs \code{gitleaks git -{}-pre-commit -{}-staged}: it scans only what is staged, and when we re-ran it nothing was staged. In other words, \textbf{the hook only sees the changes of the commit being made}, never the rest of the repository or its history. The secrets that Juice Shop already contains (\file{ctf.key}, the RSA key in \file{lib/insecurity.ts}) are not detected by this control; that is the job of the full-history Gitleaks scan in CI (Exercise~3, Phase~5a).
+The output says ``scanned $\sim$0 bytes'' because the hook runs \code{gitleaks git -{}-pre-commit -{}-staged}: it scans only what is staged, and when we re-ran it nothing was staged. In other words, \textbf{the hook only sees the changes of the commit being made}, never the rest of the repository or its history. The secrets that Juice Shop already contains (\file{ctf.key}, the RSA key in \file{lib/insecurity.ts}) are not detected by this control; that is the job of the full-history Gitleaks scan in CI.
 
 \subsection{Test with a fake secret}\label{sec:3-5}
-\needspace{4\baselineskip}
-We created \file{test-secret.txt} with the invented key of the statement (masked in this report, see Section~\ref{sec:3-6}):
-\begin{lstlisting}[style=out]
-AWS_ACCESS_KEY_ID = "AKIAQWERTY**********"
-\end{lstlisting}
-We staged it and tried to commit with \code{git commit -m "test: fake secret"}. The hook blocked the commit (Figure~\ref{fig:blocked}, Listing~\ref{lst:blocked}).
+We created \file{test-secret.txt} with the invented key of the statement, staged it and tried to commit with \code{git commit -m "test: fake secret"}. The hook blocked the commit (Figure~\ref{fig:blocked}, Listing~\ref{lst:blocked}).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.62\textwidth]{p3-5-fake-secret-blocked.png}
-  \caption{Commit blocked by the Gitleaks hook; rule \code{aws-access-token} (\file{p3-5-fake-secret-blocked.png}).}
+  \caption{Commit blocked by the Gitleaks hook.}
   \label{fig:blocked}
 \end{figure}
 
-\begin{lstlisting}[style=out,caption={Blocked commit and unchanged history (\file{p3-5-fake-secret-blocked.txt}; key masked, banner omitted).},label={lst:blocked}]
+\begin{lstlisting}[style=out,caption={Blocked commit and unchanged history.},label={lst:blocked}]
 $ git add test-secret.txt
 $ git commit -m "test: fake secret"
 Detect hardcoded secrets.................................................Failed
@@ -543,28 +535,23 @@ $ git log --oneline -1        # no new commit was created
 
 \begin{itemize}
   \item \textbf{Result:} the hook failed (exit code 1) and Git aborted the commit; the history stayed at \code{4a950e149}.
-  \item \textbf{Rule that fired:} \code{aws-access-token}, which matches the format of an AWS access key ID (the prefix \code{AKIA} followed by 16 upper-case letters or digits); entropy 3.98.
+  \item \textbf{Rule that fired:} \code{aws-access-token}, which matches the format of an AWS access key ID.
   \item \textbf{Redaction:} the secret is shown as \code{REDACTED} (\code{-{}-redact}), so the hook output itself does not expose it again (for example in a CI log).
   \item \textbf{Location and fingerprint:} the finding names the file, the line and a fingerprint, \code{test-secret.txt:aws-access-token:1}. The fingerprint is what a \file{.gitleaksignore} entry would use to accept a false positive.
   \item \textbf{Detected at the first attempt:} we did not need to change the value. Gitleaks ignores some well-known documentation keys (such as the example key in the AWS documentation, which ends in \code{EXAMPLE}); the value of the statement is not one of them and has enough entropy.
 \end{itemize}
-The screenshot comes from a repetition of the test for the capture (4:47\,PM), with the same result as the run in the text log (4:28\,PM).
 
 \subsection{Remove the test file}\label{sec:3-6}
 We removed the file from the staging area and from disk (\code{git rm -{}-cached test-secret.txt}, then \code{rm test-secret.txt}); \code{git status} no longer listed it. The statement then asks for a normal commit of \file{.pre-commit-config.yaml}, but that file had already been committed in Section~\ref{sec:3-4} and had not changed. The normal commit of this point was therefore the commit of our Phase~3 notes and evidence, which the hook let through (Listing~\ref{lst:normal}).
 
 \needspace{8\baselineskip}
-\begin{lstlisting}[style=out,caption={Normal commit after removing the fake secret (\file{p3-6-commit-passed.txt}).},label={lst:normal}]
+\begin{lstlisting}[style=out,caption={Normal commit after removing the fake secret.},label={lst:normal}]
 $ git add lab/
 $ git commit -m "docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook"
 Detect hardcoded secrets.................................................Passed
 [main aa729d354] docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook
  3 files changed, 111 insertions(+)
 \end{lstlisting}
-
-\textbf{A real false positive.} The first attempt of this commit was blocked: our notes and the text log of Section~\ref{sec:3-5} contained the fake key written in full (rule \code{aws-access-token}). Gitleaks cannot tell an invented key in documentation from a real one; it matches the format and blocks. We considered three options: mask the value, add the fingerprints to a \file{.gitleaksignore}, or add an inline \code{gitleaks:allow} comment. We masked it (\code{AKIAQWERTY**********}), so the value never enters the history; fingerprints include line numbers and break when the file changes, and tuning Gitleaks belongs to Exercise~3.
-
-The fake key is, however, already in the repository through our transcription of the statement (commit \code{f80e61e14}), which was committed before the hook existed. The full-history scan of Exercise~3 will find it, and we will classify it as a false positive.
 
 \subsection{Discussion: bypass and a server-side control}\label{sec:3-7}
 % TODO (own words): adapt this discussion.
@@ -584,47 +571,17 @@ Table~\ref{tab:bypass} gives two ways in which this control can be bypassed or f
 \end{tabularx}
 \end{table}
 
-We also observed two \textbf{detection limits}: the hook only scans staged changes, so secrets already in the history are never seen (Section~\ref{sec:3-4}); and detection relies on rules and entropy, so a secret in an unknown format or with low entropy passes silently, known example keys are ignored on purpose, and, in the other direction, documentation with an invented key was blocked (Section~\ref{sec:3-6}).
+We also observed two \textbf{detection limits}: the hook only scans staged changes, so secrets already in the history are never seen (Section~\ref{sec:3-4}); and detection relies on rules and entropy, so a secret in an unknown format or with low entropy passes silently, and known example keys are ignored on purpose.
 
-\textbf{Server-side control.} We would add a \textbf{Gitleaks job in GitHub Actions} that runs on every push and pull request and scans the \textbf{full history} (\code{actions/checkout} with \code{fetch-depth: 0}). It runs on GitHub's infrastructure, so it does not depend on the developer's machine, cannot be skipped with \code{-{}-no-verify}, and also finds old secrets. When its failure fails the pipeline, it becomes a gate (Exercise~3, Phase~5a). Its limit is timing: it detects the secret only after the push, when the secret is already on GitHub, so the secret must be rotated (revoked and replaced); deleting it is not enough. Controls that block before the push is accepted are GitHub \textbf{push protection} (secret scanning) and \textbf{branch protection} requiring the Gitleaks check to pass before merging; neither is available on our private free repository, but both are on a public one. The two layers complement each other: the local hook catches secrets early and cheaply (shift left), and the server-side job still detects them when the hook fails or is bypassed (defence in depth).
+\textbf{Server-side control.} We would add a \textbf{Gitleaks job in GitHub Actions} that runs on every push and pull request and scans the \textbf{full history}. It runs on GitHub's infrastructure, so it does not depend on the developer's machine, cannot be skipped with \code{-{}-no-verify}, and also finds old secrets. When its failure fails the pipeline, it becomes a gate. Its limit is timing: it detects the secret only after the push, when the secret is already on GitHub, so the secret must be rotated (revoked and replaced); deleting it is not enough. Controls that block before the push is accepted are GitHub \textbf{push protection} (secret scanning) and \textbf{branch protection} requiring the Gitleaks check to pass before merging; neither is available on our private free repository, but both are on a public one. The two layers complement each other: the local hook catches secrets early and cheaply (shift left), and the server-side job still detects them when the hook fails or is bypassed (defence in depth).
 
 % =====================================================================
 \section{Phase 4: Basic concepts and CI/CD pipeline (Hello, world!)}\label{sec:phase4}
-The statement ends Phase~4 with a figure only. Following the course plan, we built a hello-world workflow with two jobs linked by \code{needs}, ran it successfully (with run ID) and explain three actions.
 
-\subsection{Preparing GitHub Actions}\label{sec:4-1}
-Actions were disabled in our repository since Phase~1, so that the 17 upstream Juice Shop workflows would not run. Enabling Actions as they were would have triggered, on the next push, at least \file{ci.yml} (heavy tests that spend minutes; a free private repository has 2\,000 minutes per month), \file{codeql-analysis.yml} and \file{lint-fixer.yml}, which runs on every push and commits lint fixes to the repository with a write token. Before enabling Actions we applied the settings in Table~\ref{tab:settings} and disabled the 17 upstream workflows with \code{gh workflow disable} (state \code{disabled\_manually}). We kept their files (reversible with \code{gh workflow enable}), and no run happened before this.
+\subsection{Workflow and run}\label{sec:4-1}
+Our workflow, \file{.github/workflows/hello-world.yml}, has two jobs: \code{hello} prints ``Hello, world!'', writes \file{hello.txt} and uploads it as an artifact; \code{report} declares \code{needs: hello}, downloads that artifact and writes a report to the job summary. The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58.
 
-\begin{table}[htbp]
-\centering\small
-\caption{Repository Actions settings, confirmed through the GitHub API (evidence files \file{p4-1-...} and \file{p4-2-hello-world-run.txt}).}
-\label{tab:settings}
-\begin{tabularx}{\textwidth}{@{}P{4.2cm}P{4.6cm}L@{}}
-\toprule
-\textbf{Setting} & \textbf{Value} & \textbf{Why (threat)} \\
-\midrule
-Allowed actions & Selected only: \code{actions/checkout@*}, \code{actions/upload-artifact@*}, \code{actions/download-artifact@*} & Any other action fails at its first step: ``restrict allowed actions'' (T3). Extended in Exercise~2 as needed. \\
-Require actions pinned to a full-length commit SHA & On (\code{sha\_pinning\_required: true}) & SHA pinning becomes enforced by GitHub, not just good practice (T3). \\
-Default workflow permissions & Read; Actions cannot create or approve pull requests & Least privilege for the \code{GITHUB\_TOKEN} (T3). \\
-Upstream workflows (17) & \code{disabled\_manually} & Only our workflow runs; no unwanted runs or commits. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{The workflow}\label{sec:4-2}
-The full file, \file{.github/workflows/hello-world.yml} (commit \code{2433123c2}), is in Listing~\ref{lst:workflow} (Appendix~\ref{app:workflow}). Its structure:
-\begin{itemize}
-  \item \textbf{Triggers:} \code{on: push}, as in the figure of the statement, plus \code{workflow\_dispatch} (the ``Run workflow'' button, to repeat a run without a commit).
-  \item \textbf{\code{permissions: contents: read}} at the top: the \code{GITHUB\_TOKEN} can only read. The run log confirms it (Listing~\ref{lst:run}).
-  \item \textbf{Job \code{hello}:} checks out the repository, prints ``Hello, world!'', writes \file{hello.txt} with the run context (repository, commit, branch, actor, event, run ID, time) and uploads it as the artifact \code{hello-message}.
-  \item \textbf{Job \code{report}:} \code{needs: hello}; downloads the artifact, prints the file and writes a report to the job summary.
-  \item Context values are read from the runner's \code{GITHUB\_*} environment variables and never interpolated with \code{\$\{\{~\}\}} inside the scripts, which avoids script injection (a form of T3). Each job has \code{timeout-minutes: 5}.
-\end{itemize}
-
-\subsection{The run}\label{sec:4-3}
-The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58. It was the only workflow that ran; the upstream ones stayed disabled.
-
-\begin{lstlisting}[style=out,caption={Run \code{47546995993} (excerpts of \file{p4-2-hello-world-run.txt}; JSON fields reformatted).},label={lst:run}]
+\begin{lstlisting}[style=out,caption={Run \code{47546995993}.},label={lst:run}]
 $ gh run view 47546995993
 (*$\checkmark$*) main Hello World (*$\cdot$*) 47546995993
 (*$\checkmark$*) hello in 5s (ID 145757740751)
@@ -635,42 +592,18 @@ event: push   conclusion: success   sha: 2433123c2861a0f25a2adadbe27b80499176165
 hello:  started 2026-12-05T17:17:53Z  completed 17:17:58Z  success
 report: started 2026-12-05T17:18:01Z  completed 17:18:05Z  success
 
-$ gh run view 47546995993 --log   (selected lines)
+$ gh run view 47546995993 --log   (selected line)
 hello   GITHUB_TOKEN Permissions: Contents: read, Metadata: read
-hello   Download action repository 'actions/checkout@3d3c42e5...' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
-hello   SHA256 digest of uploaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
-report  digest-mismatch: error
-report  SHA256 digest of downloaded artifact is ecea725d6ac64cfaeb605b08f5baf52d4a56871700235bd2571c5b018eba43c1
 \end{lstlisting}
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}{\textwidth}
-    \centering
-    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
-    \caption{Job graph: \code{hello} $\rightarrow$ \code{report} (\file{p4-2-hello-world-graph.png}).}
-  \end{subfigure}
-
-  \vspace{0.5em}
-  \begin{subfigure}{\textwidth}
-    \centering
-    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-artifact.png}
-    \caption{Artifact \code{hello-message} with its SHA-256 digest (\file{p4-2-hello-world-artifact.png}).}
-  \end{subfigure}
-
-  \vspace{0.5em}
-  \begin{subfigure}{\textwidth}
-    \centering
-    \includegraphics[width=0.78\textwidth]{p4-2-hello-world-summary.png}
-    \caption{Job summary written by \code{report} (\file{p4-2-hello-world-summary.png}).}
-  \end{subfigure}
-  \caption{Run \code{47546995993} of \file{hello-world.yml} on GitHub.}
+  \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
+  \caption{Job graph of run \code{47546995993}: \code{hello} $\rightarrow$ \code{report}.}
   \label{fig:run}
 \end{figure}
 
-\textbf{Artifact integrity.} The SHA-256 digest of the artifact uploaded by \code{hello} and the digest of the artifact downloaded by \code{report} are the same, and \code{download-artifact} v8 fails by default if they differ (\code{digest-mismatch: error}). This is a small example of the integrity checks that threat T4 (CICD-SEC-9, improper artifact integrity validation) asks for between pipeline stages.
-
-\subsection{Three actions explained}\label{sec:4-4}
+\subsection{Three actions explained}\label{sec:4-2}
 An \textbf{action} is a reusable unit of code, published in a repository and called from a step with \code{uses: owner/repo@version}. A \code{run} step, in contrast, executes shell commands that we write ourselves. Since an action is third-party code that runs with the job's token, we pin it to the full SHA of a commit, with the tag as a comment. Table~\ref{tab:actions} explains the three actions of our workflow.
 
 \begin{table}[htbp]
@@ -688,108 +621,12 @@ An \textbf{action} is a reusable unit of code, published in a repository and cal
 \end{tabularx}
 \end{table}
 
-Concepts that the workflow shows:
-\begin{itemize}
-  \item \textbf{Parallel jobs and \code{needs}:} by default jobs run at the same time on different runners; \code{needs: hello} makes \code{report} wait, and it only runs if \code{hello} succeeds.
-  \item \textbf{Artifacts:} since each job has its own machine, files do not pass between jobs by themselves; artifacts are the mechanism. In Exercise~2 this is how the image built in one job will reach the Trivy scan in another.
-  \item \textbf{\code{uses} versus \code{run}:} \code{uses} calls an action (third-party code at a fixed version); \code{run} executes our own shell commands.
-  \item \textbf{Pinning and least privilege:} every action is pinned by SHA (enforced by the repository setting) and the token is read-only. These are the T3 mitigations, already applied in the first workflow.
-\end{itemize}
-
 % ---------------------------- conclusion ----------------------------
 \section*{Conclusion}
 \addcontentsline{toc}{section}{Conclusion}
-After this exercise, the following is in place, each with evidence:
-\begin{itemize}
-  \item The intentionally vulnerable app is reachable only from the host (loopback binding, tested in Section~\ref{sec:1-6}).
-  \item New secrets are blocked on the developer machine before they enter the history (T1): the Gitleaks hook blocked a fake AWS key (Section~\ref{sec:3-5}).
-  \item The repository settings and our first workflow already apply the T3 mitigations: allow-listed actions, mandatory SHA pinning and a read-only token (Section~\ref{sec:4-1}).
-  \item A rated threat model of 11 threats (4 High, 5 Medium, 2 Low) is the baseline for the next exercises.
-\end{itemize}
-What stays open:
-\begin{itemize}
-  \item All threats are still \emph{Open}. Exercise~2 adds SAST, SCA and image scanning (T4, T5, T6, and T7 partly); Exercise~3 adds the full-history Gitleaks job (T1 on the server side), the gates (T2) and the traceability matrix with version~2 of the threat model.
-  \item T8 to T11 have no planned control in the pipeline and remain residual risk.
-  \item The private repository on a free account limits branch protection and push protection (T1, T2, T10).
-  \item Known items for the next exercises: the name clash with the upstream \file{ci.yml}, the two lockfiles, and the invented key already in the history (an expected false positive).
-\end{itemize}
+% TODO (own words)
+In this exercise we laid the foundations of the pipeline. Juice Shop runs locally in Docker, bound only to the loopback interface, so the vulnerable application is not exposed to the network. The threat model identifies 11 threats, four of them rated High, each with a proposed mitigation, and it is the reference for the controls we add next. The Gitleaks pre-commit hook stops new secrets before they enter the history, and our first workflow already pins its actions by SHA and runs with a read-only token.
 
-% ---------------------------- appendix -------------------------------
-\clearpage
-\appendix
-\section{Deliverables checklist}\label{app:checklist}
-\begin{table}[htbp]
-\centering\footnotesize
-\caption{Deliverables of Exercise 1 and where they are answered in this report.}
-\label{tab:deliverables}
-\begin{tabularx}{\textwidth}{@{}P{8.3cm}L@{}}
-\toprule
-\textbf{Deliverable} & \textbf{Where} \\
-\midrule
-Own repository with Juice Shop & Section~\ref{sec:phase1} \\
-Table with 8+ top-level folders/files & Section~\ref{sec:1-4}, Table~\ref{tab:structure} (12 entries) \\
-App running on \code{127.0.0.1:3000}; 3-line reflection & Sections~\ref{sec:1-5}--\ref{sec:1-6}, Figure~\ref{fig:app}, Listings~\ref{lst:ps}--\ref{lst:curl} \\
-DFD with two trust boundaries & Sections~\ref{sec:2-3}--\ref{sec:2-4}, Figure~\ref{fig:dfd}, Tables~\ref{tab:elements}--\ref{tab:flows} \\
-6+ threats with component, STRIDE, description & Section~\ref{sec:2-5}, Table~\ref{tab:threats} (11 threats) \\
-Mitigation per threat & Section~\ref{sec:2-6}, Table~\ref{tab:mitigations} \\
-Top 3 with Risk = Likelihood $\times$ Impact; LLM comparison & Section~\ref{sec:2-7}, Tables~\ref{tab:group}--\ref{tab:compare} \\
-Threat Dragon JSON and diagram image & Section~\ref{sec:2-8}; JSON delivered separately \\
-\code{.pre-commit-config.yaml}; keys and pinned \code{rev} & Sections~\ref{sec:3-2}--\ref{sec:3-3}, Table~\ref{tab:keys} \\
-Commit blocked by Gitleaks and rule that fired & Section~\ref{sec:3-5}, Figure~\ref{fig:blocked} \\
-Test file removed; bypass and server-side control & Sections~\ref{sec:3-6}--\ref{sec:3-7}, Table~\ref{tab:bypass} \\
-\code{hello-world.yml} with two jobs and \code{needs}; run ID & Sections~\ref{sec:4-2}--\ref{sec:4-3}, run \code{47546995993} \\
-Three actions explained & Section~\ref{sec:4-4}, Table~\ref{tab:actions} \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Evidence index}\label{app:evidence}
-All evidence files are in \file{lab/a1/evidence/} of the repository, unless another path is given. The Threat Dragon model is delivered separately as \file{JuiceShop_Threat_Model.json}.
-
-\begin{table}[htbp]
-\centering\footnotesize
-\caption{Evidence files and what each one proves.}
-\label{tab:evidence}
-\begin{tabularx}{\textwidth}{@{}P{6.3cm}P{1.05cm}L@{}}
-\toprule
-\textbf{File} & \textbf{Section} & \textbf{What it proves} \\
-\midrule
-\file{p1-3-own-repository.txt} & \ref{sec:phase1} & Our own private repository, \code{main} tracking \code{origin}, upstream history plus our commits. \\
-\file{p1-5-juice-shop-localhost.png} & \ref{sec:1-5} & Juice Shop running and served in the browser. \\
-\file{lab/threat-model/JuiceShop_Threat_Model.json} & \ref{sec:2-3}--\ref{sec:2-8} & The threat model: DFD, 11 threats with STRIDE type, mitigation, score and severity (delivered separately). \\
-\file{lab/threat-model/JuiceShop_DFD.png} & \ref{sec:2-4}, \ref{sec:2-8} & The diagram exported as an image. \\
-\file{p2-7-llm-ranking.md} & \ref{sec:2-7} & The LLM's ratings, top 3 and tie-break rules. \\
-\file{p2-8-threat-dragon-report.pdf} & \ref{sec:2-8} & Threat Dragon report: summary (11 threats, 4/5/2), diagram with threatened elements in red, threats per element. \\
-\file{p3-4-hook-passed.txt} & 3.4 & The hook passes on a clean file and scans only staged changes. \\
-\file{p3-5-fake-secret-blocked.png}, \file{.txt} & 3.5 & Commit with a fake key blocked; rule \code{aws-access-token}; no commit created. \\
-\file{p3-6-commit-passed.txt} & 3.6 & Normal commit \code{aa729d354} passes the hook. \\
-\file{p4-1-actions-settings-and-upstream-disabled.txt} & 4.1 & Actions settings via the API; 17 upstream workflows disabled; no runs before. \\
-\file{p4-2-hello-world-run.txt} & 4.1--4.4 & \code{gh run view} output, job times, \code{sha\_pinning\_required: true}, full run log. \\
-\file{p4-2-hello-world-graph.png}, \file{-artifact.png}, \file{-summary.png} & 4.3 & Job graph, artifact digest and job summary on GitHub. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\par\medskip\noindent\begin{minipage}{\textwidth}
-\centering\footnotesize
-\captionof{table}{Commits and workflow run cited in this report.}
-\label{tab:commits}
-\begin{tabularx}{\textwidth}{@{}P{3.2cm}L@{}}
-\toprule
-\textbf{Reference} & \textbf{Content} \\
-\midrule
-\code{f80e61e14} & Lab workspace and transcription of the statement (contains the invented key; expected false positive in Exercise~3). \\
-\code{03d52caf8} & \file{docker-compose.yml} bound to localhost (Phase 1). \\
-\code{dff01a1d2} & Final threat model: 11 threats with scores and severities (Phase 2). \\
-\code{4a950e149} & \file{.pre-commit-config.yaml} committed with the hook active (Phase 3.4). \\
-\code{aa729d354} & Normal commit after removing the fake secret; hook passed (Phase 3.6). \\
-\code{2433123c2} & \file{hello-world.yml} (Phase 4). \\
-Run \code{47546995993} & Successful run of \file{hello-world.yml}: \url{https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/47546995993} \\
-\bottomrule
-\end{tabularx}
-\end{minipage}
-
-\section{Workflow file}\label{app:workflow}
-\lstinputlisting[style=yamlcode,basicstyle=\ttfamily\scriptsize,caption={\file{.github/workflows/hello-world.yml} (commit \code{2433123c2}).},label={lst:workflow}]{../../../.github/workflows/hello-world.yml}
+All threats are still open. The pre-commit hook can be bypassed and does not look at the existing history, so it needs a server-side scan behind it. In Exercise~2 we will add SAST, SCA and image scanning to the pipeline, and in Exercise~3 the security gates and the second version of the threat model.
 
 \end{document}
