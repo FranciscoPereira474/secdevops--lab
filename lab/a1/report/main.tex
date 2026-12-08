@@ -577,6 +577,13 @@ We also observed two \textbf{detection limits}: the hook only scans staged chang
 \subsection{Workflow and run}\label{sec:4-1}
 Our workflow, \file{.github/workflows/hello-world.yml}, has two jobs: \code{hello} prints ``Hello, world!'', writes \file{hello.txt} and uploads it as an artifact; \code{report} declares \code{needs: hello}, downloads that artifact and writes a report to the job summary. The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58.
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
+  \caption{Job graph of run \code{47546995993}: \code{hello} $\rightarrow$ \code{report}.}
+  \label{fig:run}
+\end{figure}
+
 \begin{lstlisting}[style=out,caption={Run \code{47546995993}.},label={lst:run}]
 $ gh run view 47546995993
 (*$\checkmark$*) main Hello World (*$\cdot$*) 47546995993
@@ -592,12 +599,6 @@ $ gh run view 47546995993 --log   (selected line)
 hello   GITHUB_TOKEN Permissions: Contents: read, Metadata: read
 \end{lstlisting}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
-  \caption{Job graph of run \code{47546995993}: \code{hello} $\rightarrow$ \code{report}.}
-  \label{fig:run}
-\end{figure}
 
 \FloatBarrier
 \subsection{Three actions explained}\label{sec:4-2}
