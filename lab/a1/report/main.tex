@@ -134,6 +134,7 @@ All the work was done in our own repository: a clone of Juice Shop that keeps th
 
 We cloned the official Juice Shop repository, keeping its full upstream history, and pushed it to our own private GitHub repository, \code{secdevops-{}-lab}.
 
+\FloatBarrier
 \subsection{Analyse the structure}\label{sec:1-4}
 Table~\ref{tab:structure} describes twelve top-level entries of the repository (the statement asks for at least eight), their role, and the part of the lab where each one matters.
 
@@ -168,8 +169,9 @@ Observations that matter for the next phases:
   \item The database is recreated on every start (\code{sequelize.sync(\{ force: true \})} in \file{server.ts}), so no data persists between restarts.
 \end{itemize}
 
+\FloatBarrier
 \subsection{Run the application}\label{sec:1-5}
-Since \file{docker-compose.example.yml} does not exist, we created \file{docker-compose.yml} from the example in the statement, unchanged (Listing~\ref{lst:compose}, commit \code{03d52caf8}), and started it with \code{docker compose -f docker-compose.yml up -d}. Listing~\ref{lst:ps} shows the running container and Figure~\ref{fig:app} the shop in the browser.
+Since \file{docker-compose.example.yml} does not exist, we created \file{docker-compose.yml} from the example in the statement, unchanged (Listing~\ref{lst:compose}), and started it with \code{docker compose -f docker-compose.yml up -d}. Listing~\ref{lst:ps} shows the running container.
 
 \begin{lstlisting}[style=yamlcode,caption={\file{docker-compose.yml}.},label={lst:compose}]
 services:
@@ -188,19 +190,13 @@ NAME         IMAGE                          SERVICE      STATUS          PORTS
 juice_shop   bkimminich/juice-shop:latest   juice-shop   Up 19 minutes   127.0.0.1:3000->3000/tcp
 \end{lstlisting}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.55\textwidth]{p1-5-juice-shop-localhost.png}
-  \caption{Juice Shop served at \code{http://localhost:3000}.}
-  \label{fig:app}
-\end{figure}
-
 Two points about this set-up:
 \begin{itemize}
   \item The container runs the \textbf{pre-built image from Docker Hub}, built by the Juice Shop maintainers, not an image built from our \file{Dockerfile}. What runs locally is therefore not necessarily the code in our repository.
   \item \code{latest} is a \textbf{mutable tag}. \code{docker image inspect} showed that it resolved to the digest \code{bf5cb003}\ldots\code{558148f}, but the next pull may bring a different image. This is a reproducibility and supply-chain problem, modelled as threat T4. Pinning by digest (\code{image: bkimminich/juice-shop@sha256:\ldots}) is the strongest form of pinning; it is the same idea as the pinned \code{rev} of Phase~3 and the SHA-pinned actions of Phase~4.
 \end{itemize}
 
+\FloatBarrier
 \subsection{Reflection: why do we bind to localhost?}\label{sec:1-6}
 % TODO (own words): rewrite this 3-line reflection in your own words.
 \begin{quote}
@@ -222,9 +218,18 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 % =====================================================================
 \section{Phase 2: Practical threat modelling with OWASP Threat Dragon}
 
+\FloatBarrier
 \subsection{Draw a Data Flow Diagram}\label{sec:2-3}
 We drew a single STRIDE diagram, \emph{``Juice Shop: Application and Pipeline DFD''} (Figure~\ref{fig:dfd}), with two parts: the application required by the statement, and the pipeline we plan to build (Developer $\rightarrow$ local environment $\rightarrow$ GitHub repository $\rightarrow$ Actions runner $\rightarrow$ Docker registry). Modelling both in one diagram gives the two trust boundaries and gives us the pipeline elements needed to apply the OWASP Top~10 CI/CD Security Risks, which the statement uses as a guide.
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{JuiceShop_DFD.png}
+  \caption{Data Flow Diagram exported from Threat Dragon.}
+  \label{fig:dfd}
+\end{figure}
+
+\FloatBarrier
 \subsection{Components, data flows and trust boundaries}\label{sec:2-4}
 Table~\ref{tab:elements} lists the nine elements of the diagram: who interacts with the system (external entities), which components process data (processes) and where data is stored (data stores). Table~\ref{tab:flows} lists the data flows. The first four elements and the Docker Container Boundary are the mandatory components of the statement.
 
@@ -281,13 +286,7 @@ Docker Registry & Data store & Stores and serves the image (Docker Hub); images 
 \vspace{0.2em}\parbox{\textwidth}{\scriptsize $^{a}$ Only \code{127.0.0.1} (Section~\ref{sec:1-6}).}
 \end{table}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.96\textwidth]{JuiceShop_DFD.png}
-  \caption{Data Flow Diagram exported from Threat Dragon.}
-  \label{fig:dfd}
-\end{figure}
-
+\FloatBarrier
 \subsection{Identify and document threats}\label{sec:2-5}
 We identified \textbf{11 threats}: five on the pipeline, guided by the OWASP Top~10 CI/CD Security Risks, and six on the application, guided by the OWASP Top~10:2021. Together they cover the six STRIDE categories. Table~\ref{tab:threats} summarises them; the descriptions in the model are longer. Where the weakness can be seen in our repository, the table points to the file and line.
 
@@ -314,6 +313,7 @@ T11 & \textbf{Denial of service through resource-exhausting requests.} XML entit
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \subsection{Propose mitigations}\label{sec:2-6}
 We proposed one mitigation per threat and recorded it in the \emph{Mitigation} field of the model. As the statement allows, we used an LLM (Claude Opus 5.5) to help propose them, and we reviewed each one before accepting it. Table~\ref{tab:mitigations} summarises them and shows where in the lab each control is, or will be, implemented.
 
@@ -340,8 +340,13 @@ T11 & Reject or limit XML/YAML uploads (no entity expansion, size and depth limi
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \subsection{Rank the three most urgent threats}\label{sec:2-7}
 % TODO (own words): rewrite the justifications of Table 6 (tab:group) in your own words.
+\textbf{Scale.} Likelihood (L) and Impact (I) take the values Low, Medium, High = 1, 2, 3, and Risk = L $\times$ I. The products can only be 1, 2, 3, 4, 6 or 9, so the numbers simply encode the usual qualitative $3\times3$ matrix: 6--9 is \textbf{High} (M$\times$H, H$\times$M, H$\times$H), 3--4 is \textbf{Medium} (L$\times$H, H$\times$L, M$\times$M) and 1--2 is \textbf{Low}. A stricter threshold such as 7--9 would leave only H$\times$H as High.
+
+\textbf{Criteria.} Likelihood is the chance that the threat is actually carried out. We judged it in the real context of the lab: the app is only reachable on \code{127.0.0.1}, the repository is private, the team is small (three members) and the pipeline does not exist yet. This lowers the likelihood of the threats that need outside access. We judged impact as if the shop held real data (credentials, payments, code, image). Table~\ref{tab:group} shows our ranking; the Score and Severity fields of the model hold these values. Table~\ref{tab:matrix} places the threats in the matrix.
+
 \begin{table}[htbp]
 \centering\footnotesize
 \caption{Our risk ranking (Risk = L $\times$ I).}
@@ -381,10 +386,7 @@ Low    & \cellcolor{risklow}1: -- & \cellcolor{risklow}2: T7 & \cellcolor{riskme
 \vspace{0.3em}{\footnotesize Result: 4 High (T1, T2, T6, T9), 5 Medium, 2 Low (T7, T10).}
 \end{table}
 
-\textbf{Scale.} Likelihood (L) and Impact (I) take the values Low, Medium, High = 1, 2, 3, and Risk = L $\times$ I. The products can only be 1, 2, 3, 4, 6 or 9, so the numbers simply encode the usual qualitative $3\times3$ matrix: 6--9 is \textbf{High} (M$\times$H, H$\times$M, H$\times$H), 3--4 is \textbf{Medium} (L$\times$H, H$\times$L, M$\times$M) and 1--2 is \textbf{Low}. A stricter threshold such as 7--9 would leave only H$\times$H as High.
-
-\textbf{Criteria.} Likelihood is the chance that the threat is actually carried out, not the chance that the weakness exists. We judged it in the real context of the lab: the app is only reachable on \code{127.0.0.1}, the repository is private, the team is small (three members) and the pipeline does not exist yet. This lowers the likelihood of the threats that need outside access. We judged impact as if the shop held real data (credentials, payments, code, image). Table~\ref{tab:group} shows our ranking; the Score and Severity fields of the model hold these values. Table~\ref{tab:matrix} places the threats in the matrix.
-
+\FloatBarrier
 \textbf{Our top 3} (from Table~\ref{tab:group}).
 \begin{enumerate}
   \item \textbf{T1, Secret committed} (Risk 9).
@@ -392,6 +394,8 @@ Low    & \cellcolor{risklow}1: -- & \cellcolor{risklow}2: T7 & \cellcolor{riskme
   \item \textbf{T9, Unauthorized access to stored data} (Risk 6).
 \end{enumerate}
 T2, T6 and T9 tie at 6, all with High impact. We broke the tie by \textbf{concrete evidence in the code and ease of exploitation}: T6 is visible in the code, needs only a payload, and is the way into T9; T9 has concrete evidence (unsalted MD5) and becomes directly reachable through T6. T2 is a missing control that can only be exploited through a compromised account or a malicious developer, so it comes fourth.
+
+\textbf{LLM ranking.} We then asked an LLM (Claude Opus 5.5) to rate the same 11 threats, with the same system description and scale, and to give its top 3. Its top 3 was \textbf{T3, T1, T6}. Six threats tied at Risk 6, and it broke the tie with three rules in order: (1) causes before consequences, which removes T8 and T9 because they mostly happen through T1, T5 and T6; (2) repository and pipeline threats before threats inside the running app, because they affect every build and can be fixed, while T5 and T6 are deliberate and can only be contained; (3) within each group, impact and then ease of exploitation. Table~\ref{tab:compare} compares both rankings.
 
 \begin{table}[htbp]
 \centering\footnotesize
@@ -417,8 +421,7 @@ T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\textbf{LLM ranking.} We then asked an LLM (Claude Opus 5.5) to rate the same 11 threats, with the same system description and scale, and to give its top 3. Its top 3 was \textbf{T3, T1, T6}. Six threats tied at Risk 6, and it broke the tie with three rules in order: (1) causes before consequences, which removes T8 and T9 because they mostly happen through T1, T5 and T6; (2) repository and pipeline threats before threats inside the running app, because they affect every build and can be fixed, while T5 and T6 are deliberate and can only be contained; (3) within each group, impact and then ease of exploitation. Table~\ref{tab:compare} compares both rankings.
+\FloatBarrier
 
 \textbf{Comparison.} % TODO (own words): adapt this discussion.
 \begin{itemize}
@@ -440,6 +443,7 @@ T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
 \end{itemize}
 In short, the LLM was useful to spot chains (T5$\rightarrow$T8, T6$\rightarrow$T9) and real incidents, and to separate the concrete secret from the type of threat. We were more conservative about the pipeline that does not exist yet and about potential impact. Since the LLM also made inaccurate claims, the final ranking stored in the model is ours.
 
+\FloatBarrier
 \subsection{Export the model and the diagram}\label{sec:2-8}
 \begin{itemize}
   \item \textbf{Model:} delivered with this report as a separate JSON file. It follows the Threat Dragon v2 schema (version 2.6.2): one diagram with 9 elements, 2 trust boundaries and 10 data flows, and 11 threats, all \emph{Open}, each with a mitigation, a score and a severity (4 High, 5 Medium, 2 Low). Final version in commit \code{dff01a1d2}.
@@ -457,6 +461,7 @@ In short, the LLM was useful to spot chains (T5$\rightarrow$T8, T6$\rightarrow$T
 % =====================================================================
 \section{Phase 3: Pre-commit secret scanning (shift left)}
 
+\FloatBarrier
 \subsection{Configure Gitleaks}\label{sec:3-2}
 We created \file{.pre-commit-config.yaml} at the root of the repository with the official hook, exactly as in the statement (Listing~\ref{lst:precommit}).
 
@@ -468,6 +473,7 @@ repos:
       - id: gitleaks
 \end{lstlisting}
 
+\FloatBarrier
 \subsection{Explain the configuration}\label{sec:3-3}
 We installed the hook with \code{pre-commit install}, which writes \file{.git/hooks/pre-commit}: Git runs it before each commit and aborts the commit if a hook fails. This file is local and not versioned, so every clone must install the hook again (Section~\ref{sec:3-7}). Table~\ref{tab:keys} explains each key of the configuration.
 
@@ -496,6 +502,7 @@ We installed the hook with \code{pre-commit install}, which writes \file{.git/ho
   \item \textbf{Limitation:} a Git tag is only a name that points to a commit, and whoever controls the source repository can delete \code{v8.28.0} and create it again pointing to another commit. A commit SHA is a hash of the content, so it cannot be moved. Immutable pinning uses the SHA (\code{pre-commit autoupdate -{}-freeze} writes the SHA with the tag as a comment). This is not theoretical: in the tj-actions/changed-files incident (March 2025) the attackers moved the tags of a GitHub Action to a malicious commit. It is the same idea as \code{latest} versus the image digest (T4). We kept the tag from the statement.
 \end{itemize}
 
+\FloatBarrier
 \subsection{Test the secret-scanning hook}\label{sec:3-4}
 We staged \file{.pre-commit-config.yaml} and committed it. On this first run, pre-commit built the Gitleaks v8.28.0 environment and the hook passed, so the commit was created. Listing~\ref{lst:passed} shows the hook run on the same file.
 
@@ -513,6 +520,7 @@ $ git log --oneline -1
 
 The output says ``scanned $\sim$0 bytes'' because the hook runs \code{gitleaks git -{}-pre-commit -{}-staged}: it scans only what is staged, and when we re-ran it nothing was staged. In other words, \textbf{the hook only sees the changes of the commit being made}, never the rest of the repository or its history. The secrets that Juice Shop already contains (\file{ctf.key}, the RSA key in \file{lib/insecurity.ts}) are not detected by this control; that is the job of the full-history Gitleaks scan in CI.
 
+\FloatBarrier
 \subsection{Test with a fake secret}\label{sec:3-5}
 We created \file{test-secret.txt} with the invented key of the statement, staged it and tried to commit with \code{git commit -m "test: fake secret"}. The hook blocked the commit (Figure~\ref{fig:blocked}, Listing~\ref{lst:blocked}).
 
@@ -537,22 +545,9 @@ $ git log --oneline -1        # no new commit was created
   \item \textbf{Result:} the hook failed (exit code 1) and Git aborted the commit; the history stayed at \code{4a950e149}.
   \item \textbf{Rule that fired:} \code{aws-access-token}, which matches the format of an AWS access key ID.
   \item \textbf{Redaction:} the secret is shown as \code{REDACTED} (\code{-{}-redact}), so the hook output itself does not expose it again (for example in a CI log).
-  \item \textbf{Location and fingerprint:} the finding names the file, the line and a fingerprint, \code{test-secret.txt:aws-access-token:1}. The fingerprint is what a \file{.gitleaksignore} entry would use to accept a false positive.
-  \item \textbf{Detected at the first attempt:} we did not need to change the value. Gitleaks ignores some well-known documentation keys (such as the example key in the AWS documentation, which ends in \code{EXAMPLE}); the value of the statement is not one of them and has enough entropy.
 \end{itemize}
 
-\subsection{Remove the test file}\label{sec:3-6}
-We removed the file from the staging area and from disk (\code{git rm -{}-cached test-secret.txt}, then \code{rm test-secret.txt}); \code{git status} no longer listed it. The statement then asks for a normal commit of \file{.pre-commit-config.yaml}, but that file had already been committed in Section~\ref{sec:3-4} and had not changed. The normal commit of this point was therefore the commit of our Phase~3 notes and evidence, which the hook let through (Listing~\ref{lst:normal}).
-
-\needspace{8\baselineskip}
-\begin{lstlisting}[style=out,caption={Normal commit after removing the fake secret.},label={lst:normal}]
-$ git add lab/
-$ git commit -m "docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook"
-Detect hardcoded secrets.................................................Passed
-[main aa729d354] docs(a1): phase 3 notes and evidence for gitleaks pre-commit hook
- 3 files changed, 111 insertions(+)
-\end{lstlisting}
-
+\FloatBarrier
 \subsection{Discussion: bypass and a server-side control}\label{sec:3-7}
 % TODO (own words): adapt this discussion.
 Table~\ref{tab:bypass} gives two ways in which this control can be bypassed or fail.
@@ -578,6 +573,7 @@ We also observed two \textbf{detection limits}: the hook only scans staged chang
 % =====================================================================
 \section{Phase 4: Basic concepts and CI/CD pipeline (Hello, world!)}\label{sec:phase4}
 
+\FloatBarrier
 \subsection{Workflow and run}\label{sec:4-1}
 Our workflow, \file{.github/workflows/hello-world.yml}, has two jobs: \code{hello} prints ``Hello, world!'', writes \file{hello.txt} and uploads it as an artifact; \code{report} declares \code{needs: hello}, downloads that artifact and writes a report to the job summary. The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58.
 
@@ -603,6 +599,7 @@ hello   GITHUB_TOKEN Permissions: Contents: read, Metadata: read
   \label{fig:run}
 \end{figure}
 
+\FloatBarrier
 \subsection{Three actions explained}\label{sec:4-2}
 An \textbf{action} is a reusable unit of code, published in a repository and called from a step with \code{uses: owner/repo@version}. A \code{run} step, in contrast, executes shell commands that we write ourselves. Since an action is third-party code that runs with the job's token, we pin it to the full SHA of a commit, with the tag as a comment. Table~\ref{tab:actions} explains the three actions of our workflow.
 
