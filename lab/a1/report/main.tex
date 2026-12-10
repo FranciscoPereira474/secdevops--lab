@@ -155,7 +155,7 @@ Table~\ref{tab:structure} describes twelve top-level entries of the repository (
 \file{frontend/} & folder & Angular single-page application, with its own \file{package.json} and \file{package-lock.json}; the build output is served by the backend. & A2: second lockfile to consider in SCA. \\
 \file{data/} & folder & Seeding logic (\file{datacreator.ts}) and static data (challenges, seed users, security questions). Holds the SQLite database at runtime, recreated on every start. & Data store of the DFD (threat T9). \\
 \file{ftp/} & folder & Exposed at \code{/ftp} with directory listing; holds intentionally ``confidential'' files for challenges (\code{.bak}, \code{.kdbx}, \code{.pyc}). & A2: target of the path-traversal finding (\file{../../ftp/legal.md}), whose source is the zip files in \file{test/files/}. \\
-\file{.github/workflows/} & folder & 17 upstream workflows (CI/CD in \file{ci.yml}, CodeQL, release, lint fixer, \ldots). & Phase 4 and A2: our workflows live here; the upstream ones are disabled (Section~\ref{sec:4-1}). \\
+\file{.github/workflows/} & folder & 17 upstream workflows (CI/CD in \file{ci.yml}, CodeQL, release, lint fixer, \ldots). & Phase 4 and A2: our workflows live here; the upstream ones are disabled. \\
 \file{encryptionkeys/} & folder & Public RSA key that verifies JWTs (\file{jwt.pub}) and a challenge key (\file{premium.key}); served with directory listing at \code{/encryptionkeys}. & A3: intentional secrets for the full-history Gitleaks scan. \\
 \file{ctf.key} & file & One-line key used as the HMAC secret that generates the CTF flags (\file{lib/utils.ts}), unless the \code{CTF\_KEY} variable is set. & A3: intentional secret already committed (threat T1). \\
 \bottomrule
@@ -220,7 +220,7 @@ curl: (7) Failed to connect to 192.168.1.122 port 3000 after 2 ms: Couldn't conn
 
 \FloatBarrier
 \subsection{Draw a Data Flow Diagram}\label{sec:2-3}
-We drew a single STRIDE diagram, \emph{``Juice Shop: Application and Pipeline DFD''} (Figure~\ref{fig:dfd}), with two parts: the application required by the statement, and the pipeline we plan to build (Developer $\rightarrow$ local environment $\rightarrow$ GitHub repository $\rightarrow$ Actions runner $\rightarrow$ Docker registry). Modelling both in one diagram gives the two trust boundaries and gives us the pipeline elements needed to apply the OWASP Top~10 CI/CD Security Risks, which the statement uses as a guide.
+We drew a single STRIDE diagram, \emph{``Juice Shop: Application and Pipeline DFD''} (Figure~\ref{fig:dfd}), with two parts: the application required by the statement, and the pipeline we plan to build (Developer $\rightarrow$ local environment $\rightarrow$ GitHub repository $\rightarrow$ Actions runner $\rightarrow$ Docker registry). Modelling both in one diagram gives the two trust boundaries and gives us the pipeline elements needed to apply the OWASP Top~10 CI/CD Security Risks.
 
 \begin{figure}[htbp]
   \centering
@@ -288,7 +288,7 @@ Docker Registry & Data store & Stores and serves the image (Docker Hub); images 
 
 \FloatBarrier
 \subsection{Identify and document threats}\label{sec:2-5}
-We identified \textbf{11 threats}: five on the pipeline, guided by the OWASP Top~10 CI/CD Security Risks, and six on the application, guided by the OWASP Top~10:2021. Together they cover the six STRIDE categories. Table~\ref{tab:threats} summarises them; the descriptions in the model are longer. Where the weakness can be seen in our repository, the table points to the file and line.
+We identified \textbf{11 threats}, guided by the OWASP Top~10:2025: six on the application and five on the pipeline, where we also used the OWASP Top~10 CI/CD Security Risks. Together they cover the six STRIDE categories. Table~\ref{tab:threats} summarises them; the descriptions in the model are longer. Where the weakness can be seen in our repository, the table points to the file and line.
 
 \begin{table}[htbp]
 \centering\footnotesize
@@ -298,17 +298,17 @@ We identified \textbf{11 threats}: five on the pipeline, guided by the OWASP Top
 \toprule
 \textbf{ID} & \textbf{Threat and short description} & \textbf{Component} & \textbf{STR.} & \textbf{OWASP ref.} \\
 \midrule
-T1 & \textbf{Secret committed to the repository.} Keys or credentials pushed to the repository stay readable in the full Git history. Secrets are already there: \file{ctf.key}, RSA private key at \file{lib/insecurity.ts:21}. & GitHub Repository & I & CICD-SEC-6 \\
+T1 & \textbf{Secret committed to the repository.} Keys or credentials pushed to the repository stay readable in the full Git history. Secrets are already there: \file{ctf.key}, RSA private key at \file{lib/insecurity.ts:21}. & GitHub Repository & I & CICD-SEC-6; A04:2025 \\
 T2 & \textbf{Unreviewed or malicious code pushed to main.} With no branch protection or required review, any push (or a stolen account) reaches \code{main} and flows into the pipeline and the image. & git push (flow) & T & CICD-SEC-1 \\
-T3 & \textbf{Poisoned pipeline execution / untrusted actions.} Modified workflows or third-party actions on mutable tags run attacker code on the runner, with the \code{GITHUB\_TOKEN} and the secrets. & GitHub Actions Runner & E & CICD-SEC-4, -5, -8 \\
-T4 & \textbf{Unpinned or tampered container image.} \code{:latest} can point to a different image on each pull, and the image is not signed or verified (\file{docker-compose.yml:3}). & Pull image (flow) & T & CICD-SEC-9 \\
-T5 & \textbf{Vulnerable third-party dependencies.} Outdated packages with known CVEs (\code{jsonwebtoken} 0.4.0, \code{express-jwt} 0.1.3, \code{sanitize-html} 1.4.2 in \file{package.json}) allow token forgery, authentication bypass or XSS. & Juice Shop Application & E & CICD-SEC-3; A06:2021 \\
-T6 & \textbf{SQL injection.} User input is concatenated into SQL queries in login and search (\file{routes/login.ts:34}, \file{routes/search.ts:23}): login bypass, reading or changing the database. & Juice Shop Application & T & A03:2021 \\
-T7 & \textbf{XSS steals the session token.} Injected script reads the JWT, which the frontend keeps in \code{localStorage} and in a cookie it writes itself (\file{login.component.ts:150,153}). & Web Browser & I & A03:2021 \\
-T8 & \textbf{Account impersonation.} Takeover through weak or default passwords, credential stuffing or a forged token. & Customer / User & S & A07:2021 \\
-T9 & \textbf{Unauthorized access to stored data.} Users, passwords hashed with unsalted MD5 (\file{lib/insecurity.ts:41}, \file{models/user.ts:73}) and payment cards are stored without encryption. & Juice Shop Database & I & A02:2021 \\
-T10 & \textbf{Unsigned commits and insufficient audit trail.} Changes cannot be reliably attributed and attacks on the pipeline may go unnoticed. & GitHub Repository & R & CICD-SEC-10 \\
-T11 & \textbf{Denial of service through resource-exhausting requests.} XML entity expansion and YAML bombs accepted by the complaint upload (\file{routes/fileUpload.ts}), rate limiting on a few endpoints only, no CPU or memory limits on the container. & Juice Shop Application & D & A04/A05:2021 \\
+T3 & \textbf{Poisoned pipeline execution / untrusted actions.} Modified workflows or third-party actions on mutable tags run attacker code on the runner, with the \code{GITHUB\_TOKEN} and the secrets. & GitHub Actions Runner & E & CICD-SEC-4, -5, -8; A03:2025 \\
+T4 & \textbf{Unpinned or tampered container image.} \code{:latest} can point to a different image on each pull, and the image is not signed or verified (\file{docker-compose.yml:3}). & Pull image (flow) & T & CICD-SEC-9; A03:2025 \\
+T5 & \textbf{Vulnerable third-party dependencies.} Outdated packages with known CVEs (\code{jsonwebtoken} 0.4.0, \code{express-jwt} 0.1.3, \code{sanitize-html} 1.4.2 in \file{package.json}) allow token forgery, authentication bypass or XSS. & Juice Shop Application & E & CICD-SEC-3; A03:2025 \\
+T6 & \textbf{SQL injection.} User input is concatenated into SQL queries in login and search (\file{routes/login.ts:34}, \file{routes/search.ts:23}): login bypass, reading or changing the database. & Juice Shop Application & T & A05:2025 \\
+T7 & \textbf{XSS steals the session token.} Injected script reads the JWT, which the frontend keeps in \code{localStorage} and in a cookie it writes itself (\file{login.component.ts:150,153}). & Web Browser & I & A05:2025 \\
+T8 & \textbf{Account impersonation.} Takeover through weak or default passwords, credential stuffing or a forged token. & Customer / User & S & A07:2025 \\
+T9 & \textbf{Unauthorized access to stored data.} Users, passwords hashed with unsalted MD5 (\file{lib/insecurity.ts:41}, \file{models/user.ts:73}) and payment cards are stored without encryption. & Juice Shop Database & I & A04:2025 \\
+T10 & \textbf{Unsigned commits and insufficient audit trail.} Changes cannot be reliably attributed and attacks on the pipeline may go unnoticed. & GitHub Repository & R & CICD-SEC-10; A09:2025 \\
+T11 & \textbf{Denial of service through resource-exhausting requests.} XML entity expansion and YAML bombs accepted by the complaint upload (\file{routes/fileUpload.ts}), rate limiting on a few endpoints only, no CPU or memory limits on the container. & Juice Shop Application & D & A02/A06:2025 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -426,7 +426,7 @@ T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
 \textbf{Comparison.} % TODO (own words): adapt this discussion.
 \begin{itemize}
   \item \textbf{Agreement.} Two of the three threats in the top are the same (T1 and T6). T6, T9, T10 and T11 have the same score and T4 the same level. Both rankings see T6 as the way in and T9 as what makes the damage worse.
-  \item \textbf{T3 first for the LLM, Risk 3 for us.} The LLM ranked by urgency and cost of fixing, not only by risk: the pipeline is not written yet, so pinning actions by SHA and using a read-only token cost almost nothing now, and a poisoned pipeline would also trigger T1 and T2. We ranked by risk only. Risk is not the same as priority of action; in practice we applied these controls already in Phase~4 (Section~\ref{sec:4-1}).
+  \item \textbf{T3 first for the LLM, Risk 3 for us.} The LLM ranked by urgency and cost of fixing, not only by risk: the pipeline is not written yet, so pinning actions by SHA and using a read-only token cost almost nothing now, and a poisoned pipeline would also trigger T1 and T2. We ranked by risk only. Risk is not the same as priority of action; in practice our first workflow already runs with a read-only token (Section~\ref{sec:4-1}).
   \item \textbf{T1 impact (High for us, Medium for the LLM).} We rated the type of threat (what a leaked secret can do); the LLM rated the concrete case (the current key only signs JWTs of a localhost app and is already public upstream), and noted that it becomes 9 as soon as real CI credentials exist. Both readings are valid; ours is more conservative.
   \item \textbf{T5 and T8 (higher for the LLM).} The LLM looked at chains of threats: \code{jsonwebtoken} 0.4.0 (CVE-2015-9235, algorithm confusion using the public key that the app serves in \code{/encryptionkeys}) lets an attacker forge an admin token, and T8 is reached through T1, T5 and T6. We rated each threat in isolation.
   \item \textbf{T4 and the limits of the matrix.} The LLM sees T4 as rare but severe (L$\times$H), we see it as likely but contained (M$\times$M): the same Medium level for two cases that call for different responses. The same happens with T3 and T8, both at Risk 3 in our ranking.
@@ -575,46 +575,55 @@ We also observed two \textbf{detection limits}: the hook only scans staged chang
 
 \FloatBarrier
 \subsection{Workflow and run}\label{sec:4-1}
-Our workflow, \file{.github/workflows/hello-world.yml}, has two jobs: \code{hello} prints ``Hello, world!'', writes \file{hello.txt} and uploads it as an artifact; \code{report} declares \code{needs: hello}, downloads that artifact and writes a report to the job summary. The push of commit \code{2433123c2} started run \textbf{\code{47546995993}}, which succeeded in 17\,s: \code{hello} took 5\,s and \code{report} 4\,s (Listing~\ref{lst:run}, Figure~\ref{fig:run}). The run shows the effect of \code{needs}: \code{report} started at 17:18:01, only after \code{hello} had finished at 17:17:58.
+We created \file{.github/workflows/hello-world.yml} with the code of the statement (Listing~\ref{lst:workflow}). We changed only the branch of the push trigger, from \code{master} to \code{main}, the default branch of our repository; with \code{master} the workflow would never run on our pushes.
+
+\lstinputlisting[style=yamlcode,caption={\file{.github/workflows/hello-world.yml}.},label={lst:workflow}]{../../../.github/workflows/hello-world.yml}
+
+A workflow is a YAML file in \file{.github/workflows/}. \code{name} is the name shown in the Actions tab, and \code{on} lists the events that start it: here a push to \code{main}, plus \code{workflow\_dispatch}, which adds a ``Run workflow'' button for manual runs. \code{permissions} limits the automatic \code{GITHUB\_TOKEN}; \code{contents: read} is enough here (least privilege, threat T3). Under \code{jobs}, each job runs on a new machine chosen by \code{runs-on}, here a GitHub-hosted Ubuntu runner, and executes its \code{steps} in order. A step either runs shell commands (\code{run}) or calls a reusable action (\code{uses}). Jobs run in parallel unless \code{needs} makes one wait for another, so \code{report} only starts after \code{hello} succeeds. Expressions such as \code{\$\{\{~github.actor~\}\}} insert values from the run context; these two are safe, but a value controlled by users, such as a pull request title, inserted this way into \code{run} would allow script injection. With the same structure a workflow can build and test the code, run security scans (SAST, SCA, image and secret scanning), build and publish container images, deploy, or run scheduled tasks (\code{on: schedule}).
+
+The push of commit \code{ab83003f5} started run \textbf{\code{48603880473}}, which succeeded: \code{hello} and \code{report} took 3\,s each (Figure~\ref{fig:run}, Listing~\ref{lst:run}). \code{report} started at 17:25:20, only after \code{hello} had finished at 17:25:17, which shows the effect of \code{needs}. The log shows the message of \code{hello} and the read-only token.
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=0.78\textwidth]{p4-2-hello-world-graph.png}
-  \caption{Job graph of run \code{47546995993}: \code{hello} $\rightarrow$ \code{report}.}
+  \IfFileExists{../evidence/p4-4-statement-workflow-graph.png}{%
+    \includegraphics[width=0.78\textwidth]{p4-4-statement-workflow-graph.png}}{%
+    \fbox{\parbox[c][2.5cm][c]{0.74\textwidth}{\centering Screenshot pending: \file{lab/a1/evidence/p4-4-statement-workflow-graph.png}}}}
+  \caption{Run \code{48603880473} on GitHub: \code{hello} $\rightarrow$ \code{report}.}
   \label{fig:run}
 \end{figure}
 
-\begin{lstlisting}[style=out,caption={Run \code{47546995993}.},label={lst:run}]
-$ gh run view 47546995993
-(*$\checkmark$*) main Hello World (*$\cdot$*) 47546995993
-(*$\checkmark$*) hello in 5s (ID 145757740751)
-(*$\checkmark$*) report in 4s (ID 145757785444)
+\begin{lstlisting}[style=out,caption={Run \code{48603880473}.},label={lst:run}]
+$ gh run view 48603880473
+(*$\checkmark$*) main Hello World (*$\cdot$*) 48603880473
+(*$\checkmark$*) hello in 3s (ID 149357268982)
+(*$\checkmark$*) report in 3s (ID 149357365410)
 
-$ gh run view 47546995993 --json ...
-event: push   conclusion: success   sha: 2433123c2861a0f25a2adadbe27b804991761651
-hello:  started 2026-12-05T17:17:53Z  completed 17:17:58Z  success
-report: started 2026-12-05T17:18:01Z  completed 17:18:05Z  success
+$ gh run view 48603880473 --json ...
+event: push   conclusion: success   sha: ab83003f51adf47e191a495bf8e3a4af4a3cc7f1
+hello:  started 2026-12-10T17:25:14Z  completed 17:25:17Z  success
+report: started 2026-12-10T17:25:20Z  completed 17:25:23Z  success
 
-$ gh run view 47546995993 --log   (selected line)
-hello   GITHUB_TOKEN Permissions: Contents: read, Metadata: read
+$ gh run view 48603880473 --log   (selected lines)
+hello    GITHUB_TOKEN Permissions: Contents: read
+hello    Hello, world! Triggered by FranciscoPereira474 on ab83003f51adf47e...
+report   This job ran after hello
 \end{lstlisting}
-
 
 \FloatBarrier
 \subsection{Three actions explained}\label{sec:4-2}
-An \textbf{action} is a reusable unit of code, published in a repository and called from a step with \code{uses: owner/repo@version}. A \code{run} step, in contrast, executes shell commands that we write ourselves. Since an action is third-party code that runs with the job's token, we pin it to the full SHA of a commit, with the tag as a comment. Table~\ref{tab:actions} explains the three actions of our workflow.
+An \textbf{action} is a reusable unit of code, published in a repository and called from a step with \code{uses: owner/repo@version}, while a \code{run} step executes shell commands that we write ourselves. The workflow of the statement only has \code{run} steps. Table~\ref{tab:actions} explains three actions from \url{https://github.com/actions}, each with a use case. Since an action is third-party code that runs with the job's token, a workflow that uses one should pin it to the full SHA of a commit, with the tag as a comment.
 
 \begin{table}[htbp]
 \centering\footnotesize
-\caption{The three actions used in \file{hello-world.yml}.}
+\caption{Three actions from \code{github.com/actions}.}
 \label{tab:actions}
-\begin{tabularx}{\textwidth}{@{}P{3.35cm}P{1.25cm}LP{3.5cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{3.35cm}LP{5.4cm}@{}}
 \toprule
-\textbf{Action} & \textbf{Pinned to} & \textbf{What it does in our workflow} & \textbf{Inputs used} \\
+\textbf{Action} & \textbf{What it does} & \textbf{Use case} \\
 \midrule
-\code{actions/checkout} & v7.0.1 \code{3d3c42e} & Each job runs on a new, empty runner. This action clones the repository into the runner's workspace at the commit that triggered the run (by default only that commit, \code{fetch-depth: 1}). Without it the job has no code. & \code{persist-credentials: false}: the token is not kept in the Git configuration for later steps, since none of them talks to GitHub. \\
-\code{actions/upload-artifact} & v7.0.2 \code{cf430e0} & Uploads files from the runner to GitHub's storage, attached to the run. It is how results pass between jobs, which run on different machines, and how they are kept for inspection on the run page. & \code{name: hello-message}, \code{path: hello.txt}, \code{retention-days: 7}, \code{if-no-files-found: error} (fail instead of passing silently). \\
-\code{actions/download-artifact} & v8.0.2 \code{9000827} & Downloads an artifact uploaded earlier in the same run to the current job's runner: here \code{report} receives the \file{hello.txt} produced by \code{hello}. It checks the SHA-256 digest of what it downloads. & \code{name: hello-message}. \\
+\code{actions/checkout} & Clones the repository into the runner's workspace, at the commit that triggered the run (by default only that commit). Each job starts on an empty machine, so without it the job has no code. & Any job that builds, tests or scans the code; in Exercise~2 the SAST and SCA jobs start with it. \\
+\code{actions/upload-artifact} & Uploads files from the runner to GitHub's storage, attached to the run, where they can be downloaded from the run page or by a later job. & Keep the reports of each run as evidence, for example the results of a security scan or an SBOM. \\
+\code{actions/download-artifact} & Downloads into the current job an artifact uploaded earlier in the same run, and checks its SHA-256 digest. & Pass files between jobs, which run on different machines: in Exercise~2, the image built in one job reaches the Trivy scan in another. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -623,7 +632,7 @@ An \textbf{action} is a reusable unit of code, published in a repository and cal
 \section*{Conclusion}
 \addcontentsline{toc}{section}{Conclusion}
 % TODO (own words)
-In this exercise we laid the foundations of the pipeline. Juice Shop runs locally in Docker, bound only to the loopback interface, so the vulnerable application is not exposed to the network. The threat model identifies 11 threats, four of them rated High, each with a proposed mitigation, and it is the reference for the controls we add next. The Gitleaks pre-commit hook stops new secrets before they enter the history, and our first workflow already pins its actions by SHA and runs with a read-only token.
+In this exercise we laid the foundations of the pipeline. Juice Shop runs locally in Docker, bound only to the loopback interface, so the vulnerable application is not exposed to the network. The threat model identifies 11 threats, four of them rated High, each with a proposed mitigation, and it is the reference for the controls we add next. The Gitleaks pre-commit hook stops new secrets before they enter the history, and our first workflow runs with a read-only token.
 
 All threats are still open. The pre-commit hook can be bypassed and does not look at the existing history, so it needs a server-side scan behind it. In Exercise~2 we will add SAST, SCA and image scanning to the pipeline.
 

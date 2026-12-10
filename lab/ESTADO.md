@@ -28,7 +28,7 @@ Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course
   - só actions permitidas: `actions/checkout@*, actions/upload-artifact@*, actions/download-artifact@*`. **No A2 é preciso acrescentar** as actions que o `ci.yml` usar (ex.: Docker build, Trivy, Semgrep, Dependency-Check), senão o job falha no step.
   - **pinning por SHA obrigatório** (`sha_pinning_required: true`): todas as actions com `@<sha40> # vX.Y.Z`.
   - token por defeito só de leitura; Actions não criam nem aprovam PRs.
-- **Os 17 workflows do upstream estão `disabled_manually`** (ficheiros mantidos no repo; reativar com `gh workflow enable`). Só corre o nosso `.github/workflows/hello-world.yml` (`hello` → `report`; run de referência `47546995993`).
+- **Os 17 workflows do upstream estão `disabled_manually`** (ficheiros mantidos no repo; reativar com `gh workflow enable`). Só corre o nosso `.github/workflows/hello-world.yml`: desde 10 dez é o workflow do enunciado novo, com o branch trocado para `main` (`hello` → `report`; run de referência `48603880473`; o run antigo `47546995993` era do workflow com artifacts).
 - Limitações de repo privado em conta gratuita: **sem branch protection/rulesets ativos** e **sem secret scanning/push protection**. Afeta T1, T2 e T10 e os gates do A3. Em repo público ficam disponíveis (o plano exige o repo visível para o docente até à entrega: decidir quando).
 
 ## Pendentes que passam para o A2/A3

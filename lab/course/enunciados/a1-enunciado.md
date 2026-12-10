@@ -1,6 +1,7 @@
 # A1: Exercise 1 · Plan and Protect
 
 > Fonte: `lab/course/enunciados/Tutorial 10 – DevSecOps Pipeline -  Exercise 1 (2026 Edition).pdf` (LES2026).
+> Versão atualizada pelo docente a 10 dez 2026: muda a Phase 2 (ponto 5, referência OWASP) e a Phase 4 (passa a ter instruções completas).
 > Transcrição organizada. Comandos, configs e requisitos literais estão como no original (em inglês). Em caso de dúvida, o PDF é a referência.
 > **Prazo:** quinta, 10 dez 2026 · 23:59 · peso 25 %. **Entrega:** PDF (relatório em inglês) + JSON do Threat Dragon.
 
@@ -112,7 +113,7 @@ Git, Docker (com Compose), um editor (ex.: VS Code), OWASP Juice Shop, OWASP Thr
 
    > Nota: o plano da cadeira pede **2 trust boundaries** (aqui só aparece 1 obrigatória).
 
-5. **Identify and Document Threats.** Com base no diagrama e guiado pelo **OWASP Top 10 CI/CD Security Risks** (https://owasp.org/www-project-top-10-ci-cd-security-risks/), identificar e adicionar **pelo menos seis ameaças** ao modelo. Para cada uma: o componente afetado e uma descrição. Exemplos para o Juice Shop:
+5. **Identify and Document Threats.** Com base no diagrama e guiado pelo **OWASP Top 10 Security Risks** (https://top10.owasp.org/2025/, ou seja o **Top 10:2025**; na versão anterior era o OWASP Top 10 CI/CD Security Risks), identificar e adicionar **pelo menos seis ameaças** ao modelo. Para cada uma: o componente afetado e uma descrição. Exemplos para o Juice Shop:
 
    | Component | Possible threat |
    |---|---|
@@ -164,14 +165,46 @@ Git, Docker (com Compose), um editor (ex.: VS Code), OWASP Juice Shop, OWASP Thr
 
 ## Phase 4: Basic concepts and CI/CD pipeline (Hello, world!)
 
-> **O PDF acaba aqui:** só tem a figura abaixo, sem instruções escritas. Os requisitos vêm do plano da cadeira.
+Objetivo: criar uma GitHub Action simples que corre automaticamente e imprime "Hello, world!" a cada push para o repositório.
+
+1. **Criar a pasta do workflow:** `.github/` e, dentro dela, `workflows/`.
+2. **Criar o ficheiro do workflow** `.github/workflows/hello-world.yml` (extensão `.yml` ou `.yaml`) e colar este código:
+
+   ```yaml
+   name: Hello World
+   on:
+     push:
+       branches: [master]
+     workflow_dispatch:
+   permissions:
+     contents: read
+   jobs:
+     hello:
+       runs-on: ubuntu-latest
+       steps:
+         - name: Say hello
+           run: echo "Hello, world! Triggered by ${{ github.actor }} on ${{ github.sha }}"
+     report:
+       needs: hello
+       runs-on: ubuntu-latest
+       steps:
+         - name: Second job
+           run: echo "This job ran after hello"
+   ```
+
+   c. Perceber a **sintaxe geral** do ficheiro e **que tipo de atividades** se podem fazer com ele.
+   d. Escolher **três actions** de https://github.com/actions, **explicá-las** e dar **um use case** para cada uma.
+3. **Commit e push:**
+   ```
+   git add .github/workflows/hello-world.yml
+   git commit -m "Add my first GitHub Action"
+   git push origin main
+   ```
+4. **Evidência:** no GitHub, mostrar que a action funciona, como na Figure 3.
 
 **Figure 3 (GitHub Actions outcome):** run de `hello-world.yml`, `on: push`, status **Success**, com dois jobs em sequência: **`hello`** (5s) → **`report`** (3s).
 
-**Requisitos (segundo o plano da cadeira):**
-- Workflow hello-world com **dois jobs** ligados por **`needs`** (`report` depende de `hello`).
-- Entrega: **workflow a correr** (evidência com run ID) + **três actions explicadas**.
-- Conceitos do Módulo 2 que ajudam: `on`, `permissions`, `jobs`, `steps`; `uses` vs `run`; pinning de versões; `needs`.
+> Nota: o template corre só em `branches: [master]`; o nosso branch é `main`, por isso trocámos para `main`.
 
 ---
 
@@ -180,5 +213,5 @@ Git, Docker (com Compose), um editor (ex.: VS Code), OWASP Juice Shop, OWASP Thr
 - [ ] **Phase 1:** repo próprio com o Juice Shop; tabela com 8+ pastas/ficheiros top-level; app a correr em `127.0.0.1:3000` (evidência); reflection de 3 linhas.
 - [ ] **Phase 2:** DFD com trust boundaries (2, segundo o plano); 6+ threats com componente, descrição, STRIDE e mitigação; top 3 com Risk = Likelihood × Impact; comparação com o ranking do LLM; **JSON** + imagem do diagrama.
 - [ ] **Phase 3:** `.pre-commit-config.yaml`; explicação das keys e do pinning do `rev`; screenshot do commit bloqueado + regra que disparou; ficheiro de teste removido; resposta sobre bypass + controlo server-side.
-- [ ] **Phase 4:** `hello-world.yml` com 2 jobs + `needs`; run com sucesso (run ID); três actions explicadas.
+- [ ] **Phase 4:** `hello-world.yml` do enunciado (branch `main`); sintaxe explicada; três actions de github.com/actions explicadas, cada uma com um use case; run com sucesso (run ID + screenshot).
 - [ ] Um PDF em inglês, por palavras próprias, com evidência para cada afirmação.

@@ -1,0 +1,24 @@
+$ gh run view 48603880473
+
+✓ main Hello World · 48603880473
+Triggered via push about 1 minute ago
+
+JOBS
+✓ hello in 3s (ID 149357268982)
+✓ report in 3s (ID 149357365410)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/48603880473
+
+$ gh run view 48603880473 --json event,conclusion,headSha,jobs
+event: push   conclusion: success   sha: ab83003f51adf47e191a495bf8e3a4af4a3cc7f1
+hello: started 2026-12-10T17:25:14Z  completed 2026-12-10T17:25:17Z  success
+report: started 2026-12-10T17:25:20Z  completed 2026-12-10T17:25:23Z  success
+
+$ gh run view 48603880473 --log (selected lines)
+hello	Set up job	2026-12-10T17:25:15.1006210Z ##[group]GITHUB_TOKEN Permissions
+hello	Set up job	2026-12-10T17:25:15.1007964Z Contents: read
+hello	Say hello	2026-12-10T17:25:15.3714378Z Hello, world! Triggered by FranciscoPereira474 on ab83003f51adf47e191a495bf8e3a4af4a3cc7f1
+report	Set up job	2026-12-10T17:25:21.7039797Z ##[group]GITHUB_TOKEN Permissions
+report	Set up job	2026-12-10T17:25:21.7042821Z Contents: read
+report	Second job	2026-12-10T17:25:22.0404604Z This job ran after hello

@@ -398,3 +398,12 @@ Uma **action** é um bloco reutilizável, publicado num repositório, que se cha
 - **Artifacts:** como cada job tem a sua máquina, os ficheiros não passam de um job para o outro sozinhos; o artifact é o mecanismo. No A2 é assim que a imagem do build passa para o scan do Trivy.
 - **`uses` vs `run`:** `uses` chama uma action (código de terceiros, versão fixa); `run` executa comandos de shell nossos.
 - **Pinning e least privilege:** SHA em todas as actions (imposto pela definição do repo) e `permissions: contents: read`. São as mitigações da T3 já aplicadas no primeiro workflow.
+
+### Atualização do enunciado (10 dez 2026)
+
+O docente publicou uma versão nova do enunciado (o PDF antigo foi substituído). Mudou:
+
+- **Phase 2, ponto 5:** a referência passou de "OWASP Top 10 CI/CD Security Risks" para o **OWASP Top 10:2025**. Atualizámos as referências no JSON do Threat Dragon e no relatório (Tabela 4): T5 → A03:2025, T6/T7 → A05:2025, T8 → A07:2025, T9 → A04:2025, T11 → A02/A06:2025. As ameaças da pipeline mantêm a CICD-SEC e ganharam uma referência do Top 10:2025 (T1 → A04, T3/T4 → A03, T10 → A09; a T2 fica só com CICD-SEC-1). As tabelas de ameaças mais acima nestas notas ainda têm as referências de 2021.
+- **Phase 4:** passou a ter instruções completas, com o código do `hello-world.yml`, a explicação da sintaxe e três actions de github.com/actions com um use case cada. Decisão: usar o workflow do enunciado tal como está, trocando só `branches: [master]` por `[main]` (o nosso branch). O workflow anterior (checkout + artifacts) foi substituído no commit `ab83003f5`.
+- **Novo run:** `48603880473` (push de `ab83003f5`), sucesso; `hello` 3 s → `report` 3 s (o `report` começa às 17:25:20, depois de o `hello` acabar às 17:25:17). Log: "Hello, world! Triggered by ... on ab83003f5..." e `Contents: read`. Evidência em `lab/a1/evidence/p4-4-statement-workflow-run.txt`; falta o screenshot `p4-4-statement-workflow-graph.png`.
+- O template põe `${{ github.actor }}` e `${{ github.sha }}` diretamente no `run`. Estes dois valores são seguros, mas um valor controlado por utilizadores (por exemplo, o título de um PR) inserido assim permitiria script injection.
