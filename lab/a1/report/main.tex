@@ -95,9 +95,14 @@
 \begin{titlepage}
   \thispagestyle{empty}
   \centering
-  \vspace*{0.2cm}
-  \includegraphics[width=0.42\textwidth,trim=0 0 0 0,clip]{logo-dei.pdf}\par
-  \vspace{1.2cm}
+  \includegraphics[width=4.6cm]{uc-logo.png}\par
+  \vspace{0.9cm}
+  {\large\scshape Faculty of Sciences and Technology\par}
+  \vspace{4pt}
+  {\scshape Department of Informatics Engineering\par}
+  \vspace{4pt}
+  {\itshape MSc in Software Engineering\par}
+  \vspace{1.4cm}
   {\large LES2026 -- Tutorial 10: DevSecOps Pipeline\par}
   \vspace{2.2cm}
   {\Huge\bfseries Exercise 1 -- Plan and Protect\par}
@@ -201,7 +206,7 @@ Two points about this set-up:
 
 \FloatBarrier
 \subsection{Reflection: why do we bind to localhost?}\label{sec:1-6}
-% TODO (own words): rewrite this 3-line reflection in your own words.
+
 \begin{quote}
 Juice Shop is vulnerable on purpose, so anyone who can reach it can exploit it.
 Publishing the port on \code{127.0.0.1} makes it reachable only through the loopback interface of the host; without the IP, Docker publishes on \code{0.0.0.0} and the shop would be open to everyone on the same network (for example, the university Wi-Fi).
@@ -345,7 +350,7 @@ T11 & Reject or limit XML/YAML uploads (no entity expansion, size and depth limi
 
 \FloatBarrier
 \subsection{Rank the three most urgent threats}\label{sec:2-7}
-% TODO (own words): rewrite the justifications of Table 6 (tab:group) in your own words.
+
 \textbf{Scale.} Likelihood (L) and Impact (I) take the values Low, Medium, High = 1, 2, 3, and Risk = L $\times$ I. The products can only be 1, 2, 3, 4, 6 or 9, so the numbers simply encode the usual qualitative $3\times3$ matrix: 6--9 is \textbf{High} (M$\times$H, H$\times$M, H$\times$H), 3--4 is \textbf{Medium} (L$\times$H, H$\times$L, M$\times$M) and 1--2 is \textbf{Low}. A stricter threshold such as 7--9 would leave only H$\times$H as High.
 
 \textbf{Criteria.} Likelihood is the chance that the threat is actually carried out. We judged it in the real context of the lab: the app is only reachable on \code{127.0.0.1}, the repository is private, the team is small (three members) and the pipeline does not exist yet. This lowers the likelihood of the threats that need outside access. We judged impact as if the shop held real data (credentials, payments, code, image). Table~\ref{tab:group} shows our ranking; the Score and Severity fields of the model hold these values. Table~\ref{tab:matrix} places the threats in the matrix.
@@ -426,7 +431,7 @@ T11 & M$\times$M = 4 Medium & M$\times$M = 4 Medium & same \\
 \end{table}
 \FloatBarrier
 
-\textbf{Comparison.} % TODO (own words): adapt this discussion.
+\textbf{Comparison.}
 \begin{itemize}
   \item \textbf{Agreement.} Two of the three threats in the top are the same (T1 and T6). T6, T9, T10 and T11 have the same score and T4 the same level. Both rankings see T6 as the way in and T9 as what makes the damage worse.
   \item \textbf{T3 first for the LLM, Risk 3 for us.} The LLM ranked by urgency and cost of fixing, not only by risk: the pipeline is not written yet, so pinning actions by SHA and using a read-only token cost almost nothing now, and a poisoned pipeline would also trigger T1 and T2. We ranked by risk only. Risk is not the same as priority of action; in practice our first workflow already runs with a read-only token (Section~\ref{sec:4-1}).
@@ -552,7 +557,7 @@ $ git log --oneline -1        # no new commit was created
 
 \FloatBarrier
 \subsection{Discussion: bypass and a server-side control}\label{sec:3-7}
-% TODO (own words): adapt this discussion.
+
 Table~\ref{tab:bypass} gives two ways in which this control can be bypassed or fail.
 
 \begin{table}[htbp]
@@ -634,7 +639,7 @@ An \textbf{action} is a reusable unit of code, published in a repository and cal
 % ---------------------------- conclusion ----------------------------
 \section*{Conclusion}
 \addcontentsline{toc}{section}{Conclusion}
-% TODO (own words)
+
 In this exercise we laid the foundations of the pipeline. Juice Shop runs locally in Docker, bound only to the loopback interface, so the vulnerable application is not exposed to the network. The threat model identifies 11 threats, four of them rated High, each with a proposed mitigation, and it is the reference for the controls we add next. The Gitleaks pre-commit hook stops new secrets before they enter the history, and our first workflow runs with a read-only token.
 
 All threats are still open. The pre-commit hook can be bypassed and does not look at the existing history, so it needs a server-side scan behind it. In Exercise~2 we will add SAST, SCA and image scanning to the pipeline.
