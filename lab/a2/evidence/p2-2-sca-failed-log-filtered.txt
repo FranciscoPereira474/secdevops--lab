@@ -1,0 +1,53 @@
+sca-scan	Run OWASP Dependency-Check	﻿2026-12-13T22:53:47.4480415Z ##[warning]Unexpected input(s) 'out', valid inputs are ['entryPoint', 'args', 'project', 'path', 'format', 'others']
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4489947Z ##[group]Run dependency-check/Dependency-Check_Action@75ba02d6183445fe0761d26e836bde58b1560600
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490233Z with:
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490356Z   project: juice-shop
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490485Z   path: .
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490594Z   format: HTML
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490707Z   out: reports
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4490837Z   args: --disableYarnAudit
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4491055Z ##[endgroup]
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:47.4571630Z ##[command]/usr/bin/docker run --name owaspdependencycheckactionlatest_86119f --label c388de --workdir /github/workspace --rm -e "INPUT_PROJECT" -e "INPUT_PATH" -e "INPUT_FORMAT" -e "INPUT_OUT" -e "INPUT_ARGS" -e "INPUT_OTHERS" -e "HOME" -e "GITHUB_JOB" -e "GITHUB_REF" -e "GITHUB_SHA" -e "GITHUB_REPOSITORY" -e "GITHUB_REPOSITORY_OWNER" -e "GITHUB_REPOSITORY_OWNER_ID" -e "GITHUB_RUN_ID" -e "GITHUB_RUN_NUMBER" -e "GITHUB_RETENTION_DAYS" -e "GITHUB_RUN_ATTEMPT" -e "GITHUB_ACTOR_ID" -e "GITHUB_ACTOR" -e "GITHUB_WORKFLOW" -e "GITHUB_HEAD_REF" -e "GITHUB_BASE_REF" -e "GITHUB_EVENT_NAME" -e "GITHUB_SERVER_URL" -e "GITHUB_API_URL" -e "GITHUB_GRAPHQL_URL" -e "GITHUB_REF_NAME" -e "GITHUB_REF_PROTECTED" -e "GITHUB_REF_TYPE" -e "GITHUB_WORKFLOW_REF" -e "GITHUB_WORKFLOW_SHA" -e "GITHUB_REPOSITORY_ID" -e "GITHUB_TRIGGERING_ACTOR" -e "GITHUB_WORKSPACE" -e "GITHUB_ACTION" -e "GITHUB_EVENT_PATH" -e "GITHUB_ACTION_REPOSITORY" -e "GITHUB_ACTION_REF" -e "GITHUB_PATH" -e "GITHUB_ENV" -e "GITHUB_STEP_SUMMARY" -e "GITHUB_STATE" -e "GITHUB_OUTPUT" -e "GITHUB_ARTIFACTS" -e "GITHUB_ARTIFACTS_LIST" -e "RUNNER_OS" -e "RUNNER_ARCH" -e "RUNNER_NAME" -e "RUNNER_ENVIRONMENT" -e "RUNNER_TOOL_CACHE" -e "RUNNER_TEMP" -e "RUNNER_WORKSPACE" -e "ACTIONS_RUNTIME_URL" -e "ACTIONS_RUNTIME_TOKEN" -e "ACTIONS_CACHE_URL" -e "ACTIONS_RESULTS_URL" -e "ACTIONS_CACHE_MODE" -e "ACTIONS_ORCHESTRATION_ID" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work/_temp":"/github/runner_temp" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" -v "/home/runner/work/_temp/_runner_file_commands":"/github/file_commands" -v "/home/runner/work/secdevops--lab/secdevops--lab":"/github/workspace" owasp/dependency-check-action:latest  "--project" "juice-shop" "--scan" "." "--format" "HTML" "--out" "/github/workspace/reports" "--noupdate" ""
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9885231Z [INFO] 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9885773Z 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9887718Z Dependency-Check is an open source tool performing a best effort analysis of 3rd party dependencies; false positives and false negatives may exist in the analysis performed by the tool. Use of the tool and the reporting provided constitutes acceptance for use in an AS IS condition, and there are NO warranties, implied or otherwise, with regard to the analysis or its use. Any use of the tool and the reporting provided is at the user's risk. In no event shall the copyright holder or OWASP be held liable for any damages whatsoever arising out of or in connection with the use of this tool, the analysis performed, or the resulting report.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9889959Z 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9890167Z 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9890818Z    About ODC: https://dependency-check.github.io/DependencyCheck/general/internals.html
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9891647Z    False Positives: https://dependency-check.github.io/DependencyCheck/general/suppression.html
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9892136Z 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9892265Z 
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9893502Z [INFO] Analysis Started
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9979000Z [ERROR] Exception extracting archive 'arbitraryFileWrite.zip'.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9980173Z [WARN] An error occurred while analyzing '/github/workspace/test/files/arbitraryFileWrite.zip' (Archive Analyzer): Archive contains a file (../../ftp/legal.md) that would be extracted outside of the target directory.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9984271Z [ERROR] Exception extracting archive 'passwordProtected.zip'.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:55.9985473Z [WARN] An error occurred while analyzing '/github/workspace/test/files/passwordProtected.zip' (Archive Analyzer): java.util.zip.ZipException: encrypted ZIP entry not supported
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.0014807Z [ERROR] Exception extracting archive 'videoExploit.zip'.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.0015950Z [WARN] An error occurred while analyzing '/github/workspace/test/files/videoExploit.zip' (Archive Analyzer): Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.0225608Z [INFO] Finished Archive Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.0264892Z [INFO] Finished File Name Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.1763802Z [INFO] Finished Assembly Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.1794752Z [WARN] Analyzing `/github/workspace/frontend/package-lock.json` - however, the node_modules directory does not exist. Please run `npm install` prior to running dependency-check
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.1812425Z [WARN] Analyzing `/github/workspace/package-lock.json` - however, the node_modules directory does not exist. Please run `npm install` prior to running dependency-check
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.1817883Z [INFO] Finished Node Package Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.1843791Z [INFO] Finished Dependency Merging Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:56.2501318Z [INFO] Finished Hint Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.1795793Z [INFO] Created CPE Index (1 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5119407Z [INFO] Finished CPE Analyzer (2 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5182923Z [INFO] Finished False Positive Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5231275Z [INFO] Finished NVD CVE Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5845786Z [WARN] dependency skipped: package.json contain an alias for string-width-cjs => string-width@^4.2.0 npm audit doesn't support aliases
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5847679Z [WARN] dependency skipped: package.json contain an alias for strip-ansi-cjs => strip-ansi@^6.0.1 npm audit doesn't support aliases
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:58.5848791Z [WARN] dependency skipped: package.json contain an alias for wrap-ansi-cjs => wrap-ansi@^7.0.0 npm audit doesn't support aliases
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:53:59.7090007Z [INFO] Finished Node Audit Analyzer (1 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.2951444Z [INFO] Finished RetireJS Analyzer (1 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.2952671Z [WARN] Sonatype OSS Index Analyzer disabled due to missing credentials. Authentication with token is now required, and OSS Index is migrating to Sonatype Guide. See https://dependency-check.github.io/DependencyCheck/analyzers/oss-index-analyzer.html for more information on authentication with Sonatype Guide OSS Index.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3069676Z [INFO] Finished Vulnerability Suppression Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3354880Z [INFO] Finished Known Exploited Vulnerability Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3422049Z [INFO] Finished Dependency Bundling Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3442947Z [INFO] Finished Unused Suppression Rule Analyzer (0 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3550905Z [INFO] Analysis Complete (5 seconds)
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.3986343Z [INFO] Writing HTML report to: /github/workspace/reports/dependency-check-report.html
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.7400793Z [ERROR] Archive contains a file (../../ftp/legal.md) that would be extracted outside of the target directory.
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.7401748Z [ERROR] java.util.zip.ZipException: encrypted ZIP entry not supported
+sca-scan	Run OWASP Dependency-Check	2026-12-13T22:54:01.7402519Z [ERROR] Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.

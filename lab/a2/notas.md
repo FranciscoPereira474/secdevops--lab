@@ -9,7 +9,7 @@
    - `docker/build-push-action` v5.4.0 `ca052bb54ab0790a636c9b5f226502c73d547a25`
    - `actions/upload-artifact` v4.6.2 `ea165f8d65b6e75b540449e92b4886f43607fa02`
    - `actions/download-artifact` v4.3.0 `d3f86a106a0bac45b974a628896c90dbdf5c8093`
-3. `dependency-check/Dependency-Check_Action` fixada em 1.1.0 `75ba02d6183445fe0761d26e836bde58b1560600` em vez de `@main` (resposta à pergunta do pinning: `@main` é um branch que muda; um SHA é imutável; ligação a T3).
+3. `dependency-check/Dependency-Check_Action`: primeiro fixada em 1.1.0 `75ba02d6183445fe0761d26e836bde58b1560600`; depois (ver Phase 2) no SHA do `main` atual `1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c` (commit de 2025-12-10), em vez de `@main` (resposta à pergunta do pinning: `@main` é um branch que muda; um SHA é imutável; ligação a T3).
 4. `aquasecurity/trivy-action` v0.36.0 `ed142fd0673e97e23eac54620cfb913e5ce36c25`.
 5. `hello-world.yml` (A1) desativado com `gh workflow disable` (ficheiro mantido).
 6. Renomear o `ci.yml` do upstream cria um workflow novo e ativo (`juice-shop-ci.yml`) que corre no push do rename: desativar logo a seguir. Se esse run falhar (actions não permitidas), serve de evidência da allowlist (T3).
@@ -32,5 +32,12 @@ Bloqueio: as actions `docker/setup-buildx-action`, `docker/build-push-action`, `
 - `master` vs `main`: o filtro `branches` tem de ter o nome do branch para onde se faz push. O nosso é `main`; com `master` nenhum push arrancaria o pipeline (só PRs e arranque manual).
 
 ## Phase 2
+
+- Commit `3c976e48f`, run **`49175248961`** (push): `build` ✓ 2m29s, `sast-scan` ✓ 48s, `sca-scan` ✗ 33s. Evidência: `evidence/p2-1-sast-sca-run.txt`, log completo `p2-1-sast-sca-run-log.txt`, log filtrado do SCA `p2-2-sca-failed-log-filtered.txt`.
+- Semgrep: 406 regras, 1247 ficheiros, **70 findings (70 "blocking")**, mas o job passa: `semgrep scan` sem `--error` sai com 0 mesmo com findings (só informa; o gate é o A3).
+- Dependency-Check: o erro do enunciado aparece, mais dois: `../../ftp/legal.md` (`test/files/arbitraryFileWrite.zip`), `../../frontend/dist/.../owasp_promo.vtt` (`test/files/videoExploit.zip`) e `encrypted ZIP entry not supported` (`test/files/passwordProtected.zip`). O Archive Analyzer recusa extrair entradas que sairiam da pasta de destino (proteção contra Zip Slip) e regista o erro; como houve erros na análise, o `dependency-check.sh` sai com código ≠ 0 (`set -e` no entrypoint) e o step falha.
+- Porque é que os outros jobs terminam: não há `needs` entre eles, cada job corre no seu runner e a falha de um não cancela os outros (o `fail-fast` só se aplica a matrizes).
+- Origem (evidência local `p2-3-path-traversal-source.txt`): zips de teste propositados do Juice Shop, usados em `test/api/file-upload.test.ts` ("POST zip file with directory traversal payload") para o desafio de escrita arbitrária. A rota `routes/fileUpload.ts` (`extractZipBuffer`) junta `entry.path` a `uploads/complaints/` sem normalizar e só verifica se o caminho absoluto contém a raiz da app; `../../ftp/legal.md` resolve para `ftp/legal.md` e escreve por cima do ficheiro legal (Zip Slip / path traversal, CWE-22; OWASP Path Traversal).
+- **Descoberta sobre o pinning:** a tag `1.1.0` está 14 commits atrás de `main` e não aceita o input `out` (annotation "Unexpected input(s) 'out'"); o `--disableYarnAudit` também não chegou ao comando (`docker run ... "--noupdate" ""`). Ou seja, fixar numa tag antiga mudou o comportamento face ao `@main` do enunciado. Mesmo fixada por SHA, a action faz `FROM owasp/dependency-check-action:latest`: a imagem Docker por baixo não está fixada (T3/T4).
 
 ## Phase 3

@@ -1,0 +1,32 @@
+# Phase 2: origem do erro de path traversal (evidência local, 13 dez 2026)
+
+## Entradas com '..' ou caminho absoluto em todos os .zip do repo
+test\files\arbitraryFileWrite.zip: '../../ftp/legal.md' (73 bytes)
+test\files\videoExploit.zip: '../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt' (38 bytes)
+
+## Quem acrescentou os zips
+90bf94c98 2019-03-24 Supratik Das: add exploit zip file for video xss challenge
+ef05063d2 2018-06-13 CaptainFreak: Tests for node module challenge
+
+## Uso: teste de API (test/api/file-upload.test.ts)
+124:  void it('POST zip file with directory traversal payload', async () => {
+125-    const file = path.resolve(__dirname, '../files/arbitraryFileWrite.zip')
+126-    const res = await request(app)
+127-      .post('/file-upload')
+128-      .attach('file', file)
+129-    assert.equal(res.status, 204)
+130-  })
+
+## Código que extrai os zips enviados (routes/fileUpload.ts)
+27:async function extractZipBuffer (buffer: Buffer) {
+28-  const directory = await unzipper.Open.buffer(buffer)
+29-  for (const entry of directory.files) {
+30-    const fileName = entry.path
+31-    const absolutePath = path.resolve('uploads/complaints/' + fileName)
+32-    challengeUtils.solveIf(challenges.fileWriteChallenge, () => { return absolutePath === path.resolve('ftp/legal.md') })
+33-    if (absolutePath.includes(path.resolve('.'))) {
+34-      await pipeline(entry.stream(), fs.createWriteStream('uploads/complaints/' + fileName))
+35-    }
+36-  }
+37-}
+38-
