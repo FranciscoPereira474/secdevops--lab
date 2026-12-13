@@ -1,0 +1,19 @@
+# Phase 1: primeiro run do ci.yml (13 dez 2026) - startup_failure
+
+bfc088406 feat: Add initial CI workflow
+
+$ gh run view 49174064794
+
+X main CI Pipeline · 49174064794
+Triggered via push less than a minute ago
+
+X This run likely failed because of a workflow file issue.
+
+For more information, see: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49174064794
+
+{"conclusion":"startup_failure","event":"push","html_url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49174064794","name":"CI Pipeline","path":".github/workflows/ci.yml","status":"completed"}
+
+jobs criados: 0
+
+# Run 49174203787 (workflow_dispatch, depois de o dono acrescentar as actions) - annotation do run (UI do GitHub):
+Error: The actions docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f and docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 are not allowed in FranciscoPereira474/secdevops--lab because all actions must be from a repository owned by FranciscoPereira474 or match one of the patterns: actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, docker/setup-buildx-action@* docker/build-push-action@* dependency-check/Dependency-Check_Action@* aquasecurity/trivy-action@*. All actions must also be pinned to a full-length commit SHA.

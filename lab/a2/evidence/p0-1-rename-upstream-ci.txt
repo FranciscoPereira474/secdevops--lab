@@ -1,0 +1,20 @@
+# Requirements: rename do ci.yml do upstream (13 dez 2026)
+
+$ git log --oneline -1
+95ec5aafd chore: Rename Juice Shop's original CI workflow
+
+$ gh workflow list -a | grep -E "CI/CD|Hello"
+Hello World	disabled_manually	442209215
+CI/CD Pipeline	disabled_manually	452755776
+
+$ gh run view 49173557369
+
+X main CI/CD Pipeline · 49173557369
+Triggered via push less than a minute ago
+
+X This run likely failed because of a workflow file issue.
+
+For more information, see: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49173557369
+
+$ gh api .../runs/49173557369 (status, conclusion, path)
+{"conclusion":"startup_failure","event":"push","html_url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49173557369","name":"CI/CD Pipeline","path":".github/workflows/juice-shop-ci.yml","status":"completed"}
