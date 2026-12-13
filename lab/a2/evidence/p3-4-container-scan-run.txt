@@ -1,0 +1,47 @@
+# Phase 3: run 49176390677, attempt 5 (rerun dos jobs falhados depois de corrigida a allowlist) - 13 dez 2026
+
+
+X main CI Pipeline · 49176390677 (Attempt #5)
+Triggered via push about 1 minute ago
+
+JOBS
+X sca-scan in 40s (ID 151286479209)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ container-scan in 53s (ID 151286479605)
+✓ sast-scan in 1m4s (ID 151286480882)
+✓ build in 2m29s (ID 151286481600)
+
+ANNOTATIONS
+sca-scan: .github#2
+
+container-scan: .github#2
+
+
+ARTIFACTS
+juice-shop-image
+
+To see what failed, try: gh run view 49176390677 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49176390677/attempts/5
+
+{"conclusion":"failure","event":"push","head_sha":"d10448b3d9c98ee4a073d208069ce2a4753c0ec2","html_url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49176390677","run_attempt":5}
+
+## Artifacts
+juice-shop-image 121576734 bytes, expira 2027-03-13T23:04:25Z
+
+## Trivy (exit-code 0): totais
+  severity: CRITICAL,HIGH
+  exit-code: 0
+2026-12-13T23:27:57Z	INFO	Detected OS	family="debian" version="13.8"
+Node.js (node-pkg)
+Total: 61 (HIGH: 51, CRITICAL: 10)
+/juice-shop/build/lib/insecurity.js (secrets)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+/juice-shop/infrastructure/terraform/networking.tf (secrets)
+Total: 1 (HIGH: 1, CRITICAL: 0)
+/juice-shop/lib/insecurity.ts (secrets)
+Total: 1 (HIGH: 1, CRITICAL: 0)

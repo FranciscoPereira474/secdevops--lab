@@ -1,0 +1,68 @@
+# Phase 3: tentativas 2 e 3 do run 49176390677 (rerun dos jobs falhados) - 13 dez 2026
+
+## attempt 2
+
+X main CI Pipeline · 49176390677 (Attempt #2)
+Triggered via push about 5 minutes ago
+
+JOBS
+X sca-scan in 42s (ID 151280634971)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Post Checkout repository
+  ✓ Complete job
+X container-scan in 2s (ID 151280635387)
+  X Set up job
+✓ sast-scan in 1m4s (ID 151280636613)
+✓ build in 2m29s (ID 151280671032)
+
+ANNOTATIONS
+sca-scan: .github#2
+
+X The actions aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 and actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae are not allowed in FranciscoPereira474/secdevops--lab because all actions must be from a repository owned by FranciscoPereira474 or match one of the patterns: actions/cache@, actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, aquasecurity/setup-trivy@, aquasecurity/trivy-action@*, dependency-check/Dependency-Check_Action@*, docker/build-push-action@*, docker/setup-buildx-action@*. All actions must also be pinned to a full-length commit SHA.
+container-scan: .github#34
+
+
+ARTIFACTS
+juice-shop-image
+
+To see what failed, try: gh run view 49176390677 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49176390677/attempts/2
+
+## attempt 3
+
+X main CI Pipeline · 49176390677 (Attempt #3)
+Triggered via push about 1 minute ago
+
+JOBS
+X sca-scan in 32s (ID 151282197529)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Post Checkout repository
+  ✓ Complete job
+X container-scan in 3s (ID 151282197804)
+  X Set up job
+✓ sast-scan in 1m4s (ID 151282198752)
+✓ build in 2m29s (ID 151282199993)
+
+ANNOTATIONS
+sca-scan: .github#2
+
+X The action actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb is not allowed in FranciscoPereira474/secdevops--lab because all actions must be from a repository owned by FranciscoPereira474 or match one of the patterns: actions/cache@*, actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, aquasecurity/setup-trivy@*, aquasecurity/trivy-action@*, dependency-check/Dependency-Check_Action@*, docker/build-push-action@*, docker/setup-buildx-action@*. All actions must also be pinned to a full-length commit SHA.
+container-scan: .github#37
+
+
+ARTIFACTS
+juice-shop-image
+
+To see what failed, try: gh run view 49176390677 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49176390677/attempts/3
+
+## actions usadas dentro de aquasecurity/setup-trivy@3fb12ec (action.yaml)
+56:      uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+66:      uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+100:      uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
