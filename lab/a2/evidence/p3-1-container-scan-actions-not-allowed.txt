@@ -1,0 +1,38 @@
+# Phase 3: primeiro run com container-scan (49176390677, push, commit d10448b3d) - 13 dez 2026
+
+
+X main CI Pipeline · 49176390677
+Triggered via push about 3 minutes ago
+
+JOBS
+✓ build in 2m29s (ID 151278783151)
+X sca-scan in 35s (ID 151278783374)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ sast-scan in 1m4s (ID 151278783382)
+X container-scan in 3s (ID 151279661701)
+  X Set up job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25, docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build: .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sca-scan: .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sast-scan: .github#2
+
+X The actions aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 and actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae are not allowed in FranciscoPereira474/secdevops--lab because all actions must be from a repository owned by FranciscoPereira474 or match one of the patterns: actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, aquasecurity/trivy-action@*, dependency-check/Dependency-Check_Action@*, docker/build-push-action@*, docker/setup-buildx-action@*. All actions must also be pinned to a full-length commit SHA.
+container-scan: .github#34
+
+
+ARTIFACTS
+juice-shop-image
+
+To see what failed, try: gh run view 49176390677 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49176390677

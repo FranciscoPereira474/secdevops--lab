@@ -43,3 +43,8 @@ Bloqueio: as actions `docker/setup-buildx-action`, `docker/build-push-action`, `
 ## Phase 3
 - Re-pin em `main` (`1e54355a8`), entrou no commit `6069bcad4` (por engano junto com as notas; já estava no remoto, não reescrevi o histórico). Run **`49175776868`** (push): `build` ✓ 3m3s, `sast-scan` ✓ 51s (70 findings, 406 regras, 1251 ficheiros), `sca-scan` ✗ 32s. Agora sem aviso sobre `out` e com `--disableYarnAudit` passado (`... "--noupdate" "--disableYarnAudit"`). Os três erros de arquivo repetem-se: o step continua a falhar por causa deles. **Este é o run de referência da Phase 2.** Evidência: `evidence/p2-4-sca-pinned-main-run.txt`.
 - Hook Gitleaks bloqueou o commit da evidência: o log do Semgrep copia trechos do código do Juice Shop com uma AWS key de exemplo e um `totpSecret`. Valores mascarados no ficheiro de evidência (`AKIA****************`, `<redacted>`). Bom exemplo para o A3: o próprio log de um scanner pode espalhar secrets.
+
+## Phase 3
+
+- Commit `d10448b3d` (`feat: Add container scanning job`), revisto por um segundo agente contra o enunciado (sem problemas; SHAs confirmados).
+- Run `49176390677` (push): `build` ✓ 2m29s (artifact `juice-shop-image` criado), `sast-scan` ✓, `sca-scan` ✗ (path traversal, como na Phase 2), `container-scan` ✗ em 3 s no "Set up job": a `trivy-action` é uma action composta que chama por dentro `aquasecurity/setup-trivy@3fb12ec… # v0.2.6` e `actions/cache@27d5ce7… # v5.0.5` (`action.yaml`, linhas 129 e 142), e estas não estão na allowlist. Ponto para o relatório/A3: a allowlist e o pinning aplicam-se também às dependências transitivas das actions; aprovar uma action é aprovar tudo o que ela usa (T3). Evidência: `evidence/p3-1-container-scan-actions-not-allowed.txt`.
