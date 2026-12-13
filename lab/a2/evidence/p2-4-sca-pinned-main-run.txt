@@ -1,0 +1,43 @@
+# Phase 2 (pin em main): run 49175776868 (push, commit 6069bcad4) - 13 dez 2026
+
+
+X main CI Pipeline · 49175776868
+Triggered via push about 4 minutes ago
+
+JOBS
+✓ sast-scan in 51s (ID 151276862154)
+X sca-scan in 32s (ID 151276862382)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ build in 3m3s (ID 151276862483)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sast-scan: .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+sca-scan: .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25, docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build: .github#2
+
+
+To see what failed, try: gh run view 49175776868 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/49175776868
+
+Argumentos passados ao Dependency-Check:
+"--project" "juice-shop" "--scan" "/github/workspace/." "--format" "HTML" "--out" "/github/workspace/reports" "--noupdate" "--disableYarnAudit" 
+
+Erros do Archive Analyzer:
+[ERROR] Exception extracting archive 'arbitraryFileWrite.zip'.
+[WARN] An error occurred while analyzing '/github/workspace/test/files/arbitraryFileWrite.zip' (Archive Analyzer): Archive contains a file (../../ftp/legal.md) that would be extracted outside of the target directory.
+[ERROR] Exception extracting archive 'passwordProtected.zip'.
+[WARN] An error occurred while analyzing '/github/workspace/test/files/passwordProtected.zip' (Archive Analyzer): java.util.zip.ZipException: encrypted ZIP entry not supported
+[ERROR] Exception extracting archive 'videoExploit.zip'.
+[WARN] An error occurred while analyzing '/github/workspace/test/files/videoExploit.zip' (Archive Analyzer): Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.
+[ERROR] Archive contains a file (../../ftp/legal.md) that would be extracted outside of the target directory.
+[ERROR] Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.
