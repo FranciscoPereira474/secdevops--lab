@@ -5,7 +5,7 @@ Projeto de mestrado (LES, Tutorial 10). Três Assignments dependentes entre si: 
 ## Referências (ler estes MDs, não os PDFs)
 
 - `lab/course/plano_cadeira/plano-cadeira.md`: plano da cadeira (módulos, entregas, prazos, critérios).
-- `lab/course/enunciados/a1-enunciado.md`: enunciado do A1 (fases e pontos).
+- `lab/course/enunciados/a1-enunciado.md`, `a2-enunciado.md`: enunciados do A1 e do A2 (fases e pontos).
 - **`lab/ESTADO.md`: estado atual do lab (ler logo no início de cada chat novo):** ferramentas, definições do GitHub, pendentes para o A2/A3 e lista de ameaças.
 - PDFs originais nas mesmas pastas (`lab/course/plano_cadeira/`, `lab/course/enunciados/`), só para confirmar dúvidas.
 

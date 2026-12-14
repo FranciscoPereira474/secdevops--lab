@@ -1,65 +1,78 @@
 # Estado do lab (passagem entre chats)
 
 > Ler no início de cada chat novo, depois do `CLAUDE.md`. Atualizar no fim de cada assignment.
-> Última atualização: 5 dez 2026, fim do A1 (falta só o relatório).
+> Última atualização: 14 dez 2026, fim do A2 (relatório feito e commitado; falta entregar).
 
 ## Onde estamos
 
 | Assignment | Estado | Onde |
 |---|---|---|
-| A1 Plan and Protect | Phases 1–4 feitas, com evidência. **Falta o relatório** (prompt em `lab/a1/prompt-relatorio.md`). Entrega 10 dez 2026: PDF + `lab/threat-model/JuiceShop_Threat_Model.json`. | `lab/a1/notas.md`, `lab/a1/evidence/` |
-| A2 Build and Scan | Por começar. Entrega 17 dez 2026: PDF + repo link + `ci.yml`. | `lab/a2/` (criar) |
+| A1 Plan and Protect | **Entregue** (10 dez 2026, commit `6ac655cef`): PDF + JSON do Threat Dragon. | `lab/a1/entrega/`, `lab/a1/notas.md`, `lab/a1/evidence/` |
+| A2 Build and Scan | **Feito**: Requirements + Phases 1–3 com evidência; relatório `lab/a2/report/main.pdf` (commit `540be11c0`). Falta: o grupo reescrever por palavras próprias "Why it is dangerous", o parágrafo sobre `@main` e a Conclusion; **entregar** até 17 dez 2026 (PDF + repo link + `ci.yml`). | `lab/a2/notas.md`, `lab/a2/evidence/`, `lab/a2/report/` |
 | A3 Enforce and Integrate | Por começar. Entrega 4 jan 2027: PDF + repo link + JSON v2. | `lab/a3/` (criar) |
 
-Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1) antes de começar, para não voltar ao PDF.
+Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1 e do A2) antes de começar, para não voltar ao PDF.
 
-## Ferramentas e ambiente (macOS)
+## Runs de referência do A2
 
-- Docker Compose: `docker-compose.yml` na raiz, Juice Shop em `127.0.0.1:3000` (imagem `bkimminich/juice-shop:latest`, não fixada: é a ameaça T4).
-- Threat Dragon 2.6.2 desktop (brew cask). **Fazer Reload antes de gravar na app** se o JSON tiver sido alterado fora dela: gravar um modelo desatualizado já apagou as ameaças uma vez.
-- pre-commit 4.7.0 (brew) + hook Gitleaks v8.28.0 (`.pre-commit-config.yaml`), instalado em `.git/hooks/pre-commit`. Cada commit é analisado.
-- GitHub CLI `gh` autenticado (conta do utilizador; scopes `repo`, `workflow`, `read:org`, `gist`). Usar para runs, logs e definições do repo.
-- `tectonic` para LaTeX (não há `pdflatex`/`latexmk`).
-- Python 3 do Homebrew: `pip install` global bloqueado (PEP 668); PyYAML não instalado (para validar YAML usar `ruby -ryaml`).
+| Fase | Run | Commit | Resultado |
+|---|---|---|---|
+| Rename do CI do upstream | `49173557369` | `95ec5aafd` | `startup_failure` (actions fora da allowlist) |
+| Phase 1 | `49174765132` (dispatch) | `bfc088406` | `build` ✓ |
+| Phase 2 | `49175776868` | `6069bcad4` | `build` ✓, `sast-scan` ✓ (70 findings), `sca-scan` ✗ (path traversal) |
+| Phase 3 | `49176390677` attempt 5 | `d10448b3d` | `build`, `sast-scan`, `container-scan` ✓; `sca-scan` ✗; Trivy 10 CRITICAL + 51 HIGH (Node.js), 0 no SO, 3 secrets |
+
+## Ferramentas e ambiente
+
+O trabalho é feito em duas máquinas:
+
+- **macOS (A1):** Docker Compose (`docker-compose.yml`, Juice Shop em `127.0.0.1:3000`, imagem `bkimminich/juice-shop:latest` não fixada: ameaça T4); Threat Dragon 2.6.2 desktop (**Reload antes de gravar** se o JSON foi alterado fora da app: já apagou as ameaças uma vez); pre-commit 4.7.0 (brew); `tectonic` para LaTeX; Python do Homebrew sem `pip install` global (PEP 668; validar YAML com `ruby -ryaml`).
+- **Windows (A2, conta GitHub `LucasRibeiroCaetano`, colaborador com push mas **sem admin**):** Git Bash + PowerShell; `pre-commit` via `pip` (hook instalado no clone); MiKTeX com `latexmk`/`pdflatex` (compilar em `lab/a2/report` com `latexmk -pdf main.tex`, limpar com `latexmk -c`); Python 3.13 com PyYAML e Pillow; Brave como browser por defeito (com sessão GitHub). Clone precisa de `core.longpaths=true`.
+- Em ambas: hook Gitleaks v8.28.0 (`.pre-commit-config.yaml`); `gh` autenticado.
 
 ## GitHub (repo `FranciscoPereira474/secdevops--lab`, privado, branch `main`)
 
-- **Actions ativas**, com restrições (Settings → Actions → General):
-  - só actions permitidas: `actions/checkout@*, actions/upload-artifact@*, actions/download-artifact@*`. **No A2 é preciso acrescentar** as actions que o `ci.yml` usar (ex.: Docker build, Trivy, Semgrep, Dependency-Check), senão o job falha no step.
-  - **pinning por SHA obrigatório** (`sha_pinning_required: true`): todas as actions com `@<sha40> # vX.Y.Z`.
+- **Actions ativas**, com restrições (Settings → Actions → General; **só o Francisco, dono do repo, pode mudar**):
+  - **allowlist** atual: `actions/cache/restore@*, actions/cache/save@*, actions/cache@*, actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, aquasecurity/setup-trivy@*, aquasecurity/trivy-action@*, dependency-check/Dependency-Check_Action@*, docker/build-push-action@*, docker/setup-buildx-action@*`. Cuidados (todos já aconteceram): separar com **vírgulas**, cada entrada acaba em **`@*`** (os asteriscos perdem-se ao copiar de texto formatado), e `owner/repo@*` **não** cobre sub-caminhos (`actions/cache/restore` é outra entrada). Actions compostas puxam outras: ler o `action.yml` antes (ex.: `trivy-action` → `setup-trivy` → `cache/restore`, `cache/save`, `checkout`). **No A3** acrescentar o que os gates usarem (ex.: `github/codeql-action/upload-sarif` para SARIF, a action do Gitleaks).
+  - **pinning por SHA obrigatório**: todas as actions com `@<sha40> # vX.Y.Z`. Quando um run falha em 0–3 s com `startup_failure` ou no "Set up job", a causa costuma ser esta; a mensagem exata só aparece na UI do GitHub (annotation), não no `gh`.
   - token por defeito só de leitura; Actions não criam nem aprovam PRs.
-- **Os 17 workflows do upstream estão `disabled_manually`** (ficheiros mantidos no repo; reativar com `gh workflow enable`). Só corre o nosso `.github/workflows/hello-world.yml`: desde 10 dez é o workflow do enunciado novo, com o branch trocado para `main` (`hello` → `report`; run de referência `48603880473`; o run antigo `47546995993` era do workflow com artifacts).
-- Limitações de repo privado em conta gratuita: **sem branch protection/rulesets ativos** e **sem secret scanning/push protection**. Afeta T1, T2 e T10 e os gates do A3. Em repo público ficam disponíveis (o plano exige o repo visível para o docente até à entrega: decidir quando).
+- Workflows ativos: só **`CI Pipeline`** (`.github/workflows/ci.yml`). Desativados (`disabled_manually`, ficheiros mantidos): os 17 do upstream, incluindo o antigo `ci.yml` agora `juice-shop-ci.yml` (novo ID `452755776`), e o `Hello World` do A1.
+- Limitações de repo privado em conta gratuita: **sem branch protection/rulesets** e **sem secret scanning/push protection**. Afeta T1, T2 e T10 e os gates do A3. O repo tem de estar **visível para o docente** na entrega do A2 (decidir: tornar público ou adicionar o docente como colaborador).
 
-## Pendentes que passam para o A2/A3
+## Estado do `ci.yml` (fim do A2)
 
-- **`ci.yml`:** o upstream já tem um `.github/workflows/ci.yml` (desativado). O A2 pede o nosso `ci.yml`: decidir se substitui, renomeia ou move o do upstream.
-- **Dois lockfiles** (`package-lock.json` e `frontend/package-lock.json`): decidir no A2 se o SCA cobre os dois.
-- **Dependências vulneráveis de propósito:** `jsonwebtoken` 0.4.0, `express-jwt` 0.1.3, `sanitize-html` 1.4.2 (para comentar os resultados de SCA).
-- **Path traversal do A2:** origem nos zips de teste `test/files/arbitraryFileWrite.zip` (`../../ftp/legal.md`) e `test/files/videoExploit.zip` (ver `lab/a1/notas.md`, 1.4).
-- **Gitleaks no CI com histórico completo (A3, 5a):** ~23 965 commits (tempo de execução). Findings esperados: `ctf.key`, chave RSA privada em `lib/insecurity.ts`, e a **AWS key falsa do enunciado** que ficou no histórico através de `lab/course/enunciados/a1-enunciado.md` (commit `f80e61e14`): classificar como falso positivo.
-- **Nunca escrever por extenso a key falsa** (nem outras keys de teste) em ficheiros versionados: o hook bloqueia o commit. Usar `AKIAQWERTY**********`.
-- **Threat model v2 (A3):** partir de `lab/threat-model/JuiceShop_Threat_Model.json`. As ameaças estão todas `Open`; passam a `Mitigated` só com o controlo implementado e evidência (ex.: T1 tem já o hook, falta o job no CI).
+Jobs: `build` (Buildx, exporta `/tmp/juice-shop-image.tar`, artifact `juice-shop-image` ~116 MB) → `container-scan` (`needs: build`, Trivy v0.36.0 da action / Trivy 0.70.0, `CRITICAL,HIGH`, `exit-code: '0'`); em paralelo `sast-scan` (`pip install semgrep`, `semgrep scan --config auto`, sem `--error`) e `sca-scan` (Dependency-Check fixado no SHA de `main` `1e54355a8`, não na tag `1.1.0`, que está desatualizada e ignora `out`/`args`). Versões das actions = as do enunciado (checkout v4.4.0, buildx v3.12.0, build-push v5.4.0, upload v4.6.2, download v4.3.0); dão aviso de Node 20 deprecado.
+
+## Pendentes para o A3
+
+- **`sca-scan` falha sempre** por causa dos zips de teste (`test/files/arbitraryFileWrite.zip`, `videoExploit.zip`, `passwordProtected.zip`), não por CVEs. Para o gate de SCA (relatório HTML como artifact `sca-report`, INFORMS) é preciso decidir: excluir `test/files` do scan, ou `continue-on-error`/`|| true`, justificando. O relatório HTML hoje perde-se com o runner.
+- **Container gate (BLOCKS):** com `exit-code: '1'` e `severity: CRITICAL`, os 10 CRITICAL (Node.js) fazem falhar o job: resultado esperado, explicar, não esconder. Candidatos a `.trivyignore` (5b) com reason/owner/date: os vulneráveis de propósito (`jsonwebtoken` 0.1.0/0.4.0, `lodash` em `sanitize-html`, `marsdb` sem fix).
+- **SAST gate (INFORMS):** Semgrep para SARIF + upload para o separador Security (`|| true`). No repo privado gratuito o separador Security/code scanning pode não estar disponível: confirmar. Alternativa 5b: Semgrep a bloquear só `ERROR`.
+- **Gitleaks no CI com histórico completo (5a):** ~23 965 commits. Findings esperados: `ctf.key`, chave RSA privada em `lib/insecurity.ts` (também copiada para a imagem, Trivy viu-a), a AWS key falsa do enunciado do A1 (commit `f80e61e14`, falso positivo) e, nos logs de evidência do A2, valores **já mascarados** (o log do Semgrep copiava uma AWS key de exemplo e um `totpSecret` do código do Juice Shop: o próprio log de um scanner pode espalhar secrets).
+- **Nunca escrever por extenso keys de teste** em ficheiros versionados: o hook bloqueia o commit. Usar `AKIAQWERTY**********`.
+- **Threat model v2:** partir de `lab/threat-model/JuiceShop_Threat_Model.json`. Ameaças todas `Open`; passam a `Mitigated` só com controlo + evidência.
+- **Dois lockfiles** (`package-lock.json` e `frontend/package-lock.json`): o Dependency-Check analisou o repo inteiro; confirmar no relatório HTML se cobre os dois.
 
 ## Ameaças do A1 (base da traceability matrix do A3)
 
-| # | Ameaça | Componente | STRIDE | Risk (grupo) | Controlo previsto |
+| # | Ameaça | Componente | STRIDE | Risk (grupo) | Controlo (estado no fim do A2) |
 |---|---|---|---|---|---|
-| T1 | Secret committed to the repository | GitHub Repository | I | 9 High | Hook Gitleaks (A1, feito) + Gitleaks no CI (A3) |
-| T2 | Unreviewed or malicious code pushed to main | git push | T | 6 High | Branch protection / gates (A3; limitado em repo privado) |
-| T3 | Poisoned pipeline execution / untrusted actions | Actions Runner | E | 3 Medium | Pinning por SHA + `permissions` mínimas + allowlist de actions (já aplicado no repo; continuar no A2) |
-| T4 | Unpinned or tampered container image | Pull image | T | 4 Medium | Build no nosso pipeline + Trivy (A2), container gate (A3), digest |
-| T5 | Vulnerable third-party dependencies | Juice Shop App | E | 4 Medium | SCA (A2) |
-| T6 | SQL injection | Juice Shop App | T | 6 High | SAST/Semgrep (A2), SAST gate (A3) |
+| T1 | Secret committed to the repository | GitHub Repository | I | 9 High | Hook Gitleaks (A1). Trivy encontra a chave RSA dentro da imagem (A2, só reporta). Falta Gitleaks no CI (A3) |
+| T2 | Unreviewed or malicious code pushed to main | git push | T | 6 High | CI corre em `pull_request` (A2). Branch protection/gates no A3 (limitado em repo privado) |
+| T3 | Poisoned pipeline execution / untrusted actions | Actions Runner | E | 3 Medium | Pinning por SHA + allowlist + `permissions: contents: read` (aplicado; bloqueou actions não aprovadas várias vezes no A2) |
+| T4 | Unpinned or tampered container image | Pull image | T | 4 Medium | Imagem construída no nosso pipeline + Trivy (A2, report-only); container gate (A3) |
+| T5 | Vulnerable third-party dependencies | Juice Shop App | E | 4 Medium | Dependency-Check (A2, falha por erro de análise) + Trivy (61 findings Node.js) |
+| T6 | SQL injection | Juice Shop App | T | 6 High | Semgrep encontra SQLi em `routes/login.ts` e `routes/search.ts` (A2, informa); SAST gate (A3) |
 | T7 | XSS steals the session token | Web Browser | I | 2 Low | SAST (parcial) |
 | T8 | Account impersonation | Customer / User | S | 3 Medium | Risco residual |
 | T9 | Unauthorized access to stored data | Juice Shop Database | I | 6 High | Risco residual |
-| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | R | 2 Low (corrigido de 3 Medium a 8 dez) | Risco residual |
-| T11 | Denial of service through resource-exhausting requests | Juice Shop App | D | 4 Medium | Risco residual (limites de CPU/memória no compose seriam o controlo) |
+| T10 | Unsigned commits and insufficient audit trail | GitHub Repository | R | 2 Low | Risco residual |
+| T11 | Denial of service through resource-exhausting requests | Juice Shop App | D | 4 Medium | Risco residual |
 
 ## Como o utilizador gosta de trabalhar (além do `CLAUDE.md`)
 
-- O utilizador **corre ele próprio** os comandos de instalação, os `git commit` e os `git push`; eu dou o comando e a mensagem de commit (sem `Co-Authored-By`).
-- Quando ele não percebe uma explicação, refazê-la mais simples, com um exemplo concreto (ex.: uma tabela dia a dia), em vez de repetir os termos técnicos.
-- Evidências com nome `pN-M-descricao.ext` em `lab/aN/evidence/` (outputs de terminal guardados também em `.txt`). Para screenshots, preferir o terminal ao VS Code (o VS Code esconde o output dos hooks).
-- Desenvolvimento a sério (workflows, configs, JSON do threat model): um agente implementa e outro revê; correções pequenas do revisor aplicam-se diretamente.
+- No A1 o utilizador corria ele próprio os commits e pushes. **No A2 (Lucas, Windows) pediu-me para fazer os commits e pushes** (sem `Co-Authored-By`); perguntar no início de cada chat qual prefere.
+- Alterações às definições do repo (allowlist, visibilidade) são pedidas ao Francisco: dar-lhe o texto exato a colar, numa só linha.
+- Quando ele não percebe uma explicação, refazê-la mais simples, com um exemplo concreto, em vez de repetir os termos técnicos.
+- Evidências com nome `pN-M-descricao.ext` em `lab/aN/evidence/` (outputs de terminal em `.txt`). Screenshots do GitHub: abrir o run no Brave e capturar a janela com PowerShell (`CopyFromScreen`), recortando só a página.
+- Desenvolvimento a sério (workflows, configs, JSON do threat model, relatórios): um agente implementa e outro revê; correções pequenas do revisor aplicam-se diretamente.
