@@ -41,3 +41,9 @@ Erros do Archive Analyzer:
 [WARN] An error occurred while analyzing '/github/workspace/test/files/videoExploit.zip' (Archive Analyzer): Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.
 [ERROR] Archive contains a file (../../ftp/legal.md) that would be extracted outside of the target directory.
 [ERROR] Archive contains a file (../../frontend/dist/frontend/assets/public/videos/owasp_promo.vtt) that would be extracted outside of the target directory.
+
+Resumo do Semgrep (job sast-scan):
+ • Findings: 70 (70 blocking)
+ • Rules run: 406
+ • Targets scanned: 1251
+Ran 406 rules on 1251 files: 70 findings.
