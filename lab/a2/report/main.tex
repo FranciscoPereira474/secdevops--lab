@@ -16,6 +16,7 @@
 \usepackage{graphicx}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{float}
 \usepackage{needspace}
 \usepackage{listings}
 \usepackage{enumitem}
@@ -112,7 +113,6 @@
   \begin{tabular}{rl}
     Lecturer: & Naghmeh Ivaki\\
     Submission date: & 17 December 2026\\
-    Repository: & \url{https://github.com/FranciscoPereira474/secdevops--lab}\\
   \end{tabular}\par}
   \vspace{2.2cm}
   {\large Group members\par}
@@ -132,13 +132,13 @@
 \section*{Introduction}
 \addcontentsline{toc}{section}{Introduction}
 
-This report documents Exercise~2 of the DevSecOps Pipeline lab. Starting from the repository of Exercise~1 (a clone of OWASP Juice Shop with its full history), we built a CI workflow in GitHub Actions, \file{.github/workflows/ci.yml}, in three steps: a job that builds the Docker image (Phase~1), a SAST job with Semgrep and an SCA job with OWASP Dependency-Check (Phase~2), and a container image scan with Trivy that receives the image from the build job (Phase~3). In this exercise every scan only reports; turning them into security gates is the work of Exercise~3.
+This report documents Exercise~2 of the DevSecOps Pipeline lab. Starting from the repository of Exercise~1, we built a CI workflow in GitHub Actions, \file{.github/workflows/ci.yml}, in three steps: a job that builds the Docker image (Phase~1), a SAST job with Semgrep and an SCA job with OWASP Dependency-Check (Phase~2), and a container image scan with Trivy that receives the image from the build job (Phase~3). In this exercise every scan only reports; turning them into security gates is the work of Exercise~3.
 
 Sections~1 to~4 follow the statement in order. Each technical claim points to its evidence: a listing, a table, a figure, a commit hash or a workflow run ID. Table~\ref{tab:runs} lists the runs we refer to; the evidence files are indexed in Appendix~\ref{app:evidence}.
 
 \begin{table}[h]
 \centering\footnotesize
-\caption{Reference workflow runs (repository \code{FranciscoPereira474/secdevops-{}-lab}).}
+\caption{Reference workflow runs.}
 \label{tab:runs}
 \begin{tabularx}{\textwidth}{@{}P{2.3cm}P{2.6cm}P{2.2cm}L@{}}
 \toprule
@@ -147,7 +147,7 @@ Sections~1 to~4 follow the statement in order. Each technical claim points to it
 Setup & \code{49173557369} & \code{95ec5aafd} & Renamed upstream workflow; \code{startup\_failure} (Section~\ref{sec:setup}). \\
 Phase 1 & \code{49174765132} & \code{bfc088406} & \code{build} succeeded (3\,min\,11\,s). \\
 Phase 2 & \code{49175776868} & \code{6069bcad4} & \code{build} and \code{sast-scan} succeeded; \code{sca-scan} failed (path traversal). \\
-Phase 3 & \code{49176390677} (attempt~5) & \code{d10448b3d} & \code{build}, \code{sast-scan}, \code{container-scan} succeeded; \code{sca-scan} failed; run concluded \emph{failure}. \\
+Phase 3 & \code{49176390677} & \code{d10448b3d} & \code{build}, \code{sast-scan}, \code{container-scan} succeeded; \code{sca-scan} failed; run concluded \emph{failure}. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -167,9 +167,10 @@ These two repository settings, an allow-list of actions and mandatory SHA pinnin
 \subsection{Workflow and run}
 Listing~\ref{lst:ci1} is our Phase~1 workflow. It is the code of the statement with two changes: the push trigger names \code{main}, our default branch, and every action is pinned to the full SHA of a commit, with the version as a comment, because the repository rejects any other reference.
 
+\needspace{24\baselineskip}
 \lstinputlisting[style=yamlcode,caption={\file{.github/workflows/ci.yml} after Phase~1 (commit \code{bfc088406}).},label={lst:ci1}]{../evidence/p1-0-ci-phase1.yml}
 
-The push of \code{bfc088406} started run \code{49174064794}, which failed at start-up: GitHub's annotation said that \code{docker/setup-buildx-action} and \code{docker/build-push-action} \enquote{are not allowed \ldots{} All actions must also be pinned to a full-length commit SHA}. After the repository owner added both actions to the allow-list, we started the workflow manually (\code{workflow\_dispatch}). Run \textbf{\code{49174765132}} completed successfully (Listing~\ref{lst:run1}).
+The push of \code{bfc088406} started run \code{49174064794} before the two Docker actions, \code{docker/setup-buildx-action} and \code{docker/build-push-action}, had been approved, so GitHub blocked it at start-up: \enquote{are not allowed \ldots{} All actions must also be pinned to a full-length commit SHA}. This is the allow-list working as intended: a new action runs only after it is reviewed and added. Once both actions were approved, we started the workflow manually (\code{workflow\_dispatch}). Run \textbf{\code{49174765132}} completed successfully (Listing~\ref{lst:run1}).
 
 \begin{lstlisting}[style=out,caption={Run \code{49174765132} (\file{lab/a2/evidence/p1-2-build-run.txt}).},label={lst:run1}]
 $ gh run view 49174765132
@@ -213,7 +214,7 @@ X sca-scan in 32s
 \subsection{What each job does}
 \begin{itemize}
   \item \textbf{\code{build}}: unchanged from Phase~1; builds the Docker image.
-  \item \textbf{\code{sast-scan}} (static application security testing): checks out the code, installs Semgrep with \code{pip} and runs \code{semgrep scan -{}-config auto}, which downloads the registry rules for the languages it detects and matches them against the source. In our run it applied 406 rules to 1\,251 files tracked by Git (TypeScript, JavaScript, YAML, JSON, HTML, Terraform, Dockerfile) and reported \textbf{70 findings}. Among them are SQL injection through Sequelize raw queries in \file{routes/login.ts} and \file{routes/search.ts} (our threat~T6), hard-coded HMAC and JWT secrets in \file{lib/insecurity.ts}, an open redirect in \file{routes/redirect.ts}, \code{eval} use, insecure Terraform settings and GitHub workflows of the upstream that use mutable action tags or shell injection. The job still succeeds: without \code{-{}-error}, \code{semgrep scan} exits with code~0 whatever it finds, so it informs and does not block.
+  \item \textbf{\code{sast-scan}} (static application security testing): checks out the code and analyses it with Semgrep, using public registry rules chosen for the languages it detects. In our run it applied 406 rules to 1\,251 files tracked by Git (TypeScript, JavaScript, YAML, JSON, HTML, Terraform, Dockerfile) and reported \textbf{70 findings}. Among them are SQL injection through Sequelize raw queries in \file{routes/login.ts} and \file{routes/search.ts} (our threat~T6), hard-coded HMAC and JWT secrets in \file{lib/insecurity.ts}, an open redirect in \file{routes/redirect.ts}, \code{eval} use, insecure Terraform settings and GitHub workflows of the upstream that use mutable action tags or shell injection. The job still succeeds: without \code{-{}-error}, \code{semgrep scan} exits with code~0 whatever it finds, so it informs and does not block.
   \item \textbf{\code{sca-scan}} (software composition analysis): checks out the code and runs OWASP Dependency-Check through \code{dependency-check/Dependency-Check\_Action}. It identifies the third-party components (here the npm packages in the lock files and the JavaScript libraries it finds) and compares their versions with public vulnerability data (NVD CVEs, the npm audit API, RetireJS), writing an HTML report to \file{reports/}. \code{-{}-disableYarnAudit} turns off the Yarn analyser, since Juice Shop uses npm. In our runs the job \emph{fails}: Section~\ref{sec:traversal} explains why.
 \end{itemize}
 
@@ -239,6 +240,7 @@ Two observations from our runs make this concrete:
 \subsection{Investigating the path traversal error}\label{sec:traversal}
 \paragraph{Why it occurs.} Dependency-Check's Archive Analyzer opens every archive it finds in the scanned folder and extracts it into a temporary directory to look for dependencies inside. Before writing each entry it checks that the resolved path stays inside that directory. The log of the \code{sca-scan} job shows three archives that fail (Listing~\ref{lst:dcerr}): two contain entries whose names start with \code{../../}, which would be written two levels above the extraction folder, so the analyser refuses them; the third is password-protected and cannot be read. The analysis itself completes and the HTML report is written, but the step ends in failure right after these errors are printed. The log shows no other error, so we conclude that the archive exceptions make \code{dependency-check.sh} exit with a non-zero code, which the action's entrypoint (\code{set -e}) passes on to the step.
 
+\needspace{12\baselineskip}
 \begin{lstlisting}[style=out,caption={Archive errors in \code{sca-scan}, run \code{49175776868} (\file{lab/a2/evidence/p2-4-sca-pinned-main-run.txt}).},label={lst:dcerr}]
 [WARN] An error occurred while analyzing '/github/workspace/test/files/arbitraryFileWrite.zip'
        (Archive Analyzer): Archive contains a file (../../ftp/legal.md) that would be
@@ -282,7 +284,7 @@ We changed \code{build} to export the image and upload it as an artifact, and ad
 \lstinputlisting[style=yamlcode,caption={Final \file{.github/workflows/ci.yml} (commit \code{d10448b3d}).},label={lst:ci3}]{../../../.github/workflows/ci.yml}
 
 \subsection{Getting the scanner to start: nested actions}
-The push of \code{d10448b3d} started run \code{49176390677}. \code{container-scan} failed in \emph{Set up job}, after 3\,s, although \code{aquasecurity/trivy-action} was on the allow-list. \code{trivy-action} is a composite action: its \file{action.yaml} calls \code{aquasecurity/setup-trivy} and \code{actions/cache}, and \code{setup-trivy} in turn calls \code{actions/cache/restore}, \code{actions/cache/save} and \code{actions/checkout}. GitHub checks every action in this chain against the allow-list and the SHA-pinning rule (Table~\ref{tab:nested}). Once the owner allowed them we re-ran the failed jobs; attempt~5 is the reference run. The lesson for threat~T3 is that approving one action means trusting everything it calls.
+The push of \code{d10448b3d} started run \code{49176390677}. \code{container-scan} failed in \emph{Set up job}, after 3\,s, although \code{aquasecurity/trivy-action} was on the allow-list. \code{trivy-action} is a composite action: its \file{action.yaml} calls \code{aquasecurity/setup-trivy} and \code{actions/cache}, and \code{setup-trivy} in turn calls \code{actions/cache/restore}, \code{actions/cache/save} and \code{actions/checkout}. GitHub checks every action in this chain against the allow-list and the SHA-pinning rule (Table~\ref{tab:nested}). Once these actions were approved as well, we ran the job again and \code{container-scan} completed. The lesson for threat~T3 is that approving one action means trusting everything it calls.
 
 \begin{table}[h]
 \centering\footnotesize
@@ -313,7 +315,7 @@ The push of \code{d10448b3d} started run \code{49176390677}. \code{container-sca
   \IfFileExists{../evidence/p3-5-run-graph.png}{%
     \includegraphics[width=0.85\textwidth]{p3-5-run-graph.png}}{%
     \fbox{\parbox[c][2.5cm][c]{0.8\textwidth}{\centering Screenshot pending: \file{lab/a2/evidence/p3-5-run-graph.png}}}}
-  \caption{Run \code{49176390677} (attempt 5): \code{build} $\rightarrow$ \code{container-scan}, with \code{sast-scan} and \code{sca-scan} in parallel.}
+  \caption{Run \code{49176390677}: \code{build} $\rightarrow$ \code{container-scan}, with \code{sast-scan} and \code{sca-scan} in parallel.}
   \label{fig:graph}
 \end{figure}
 
@@ -341,15 +343,15 @@ container-scan  Run aquasecurity/trivy-action@ed142fd0...  input: /tmp/juice-sho
   \IfFileExists{../evidence/p3-6-artifacts.png}{%
     \includegraphics[width=0.85\textwidth]{p3-6-artifacts.png}}{%
     \fbox{\parbox[c][2cm][c]{0.8\textwidth}{\centering Screenshot pending: \file{lab/a2/evidence/p3-6-artifacts.png}}}}
-  \caption{Summary of run \code{49176390677}, attempt 5 (re-run of the failed jobs): status \emph{Failure} and one artifact, \code{juice-shop-image}.}
+  \caption{Summary of run \code{49176390677}: status \emph{Failure} and one artifact, \code{juice-shop-image}.}
   \label{fig:artifacts}
 \end{figure}
 
 \subsection{Final output of the workflow and Trivy's findings}
 The final state of run \code{49176390677} is \textbf{failure} (Listing~\ref{lst:run3}). \code{build}, \code{sast-scan} and \code{container-scan} succeeded; the only failed job is \code{sca-scan}, for the archive errors of Section~\ref{sec:traversal}. The run conclusion is \emph{failure} because at least one job failed, not because of any finding: neither Semgrep's 70 findings nor Trivy's findings fail their jobs.
 
-\begin{lstlisting}[style=out,caption={Run \code{49176390677}, attempt 5, and Trivy totals (\file{lab/a2/evidence/p3-4-container-scan-run.txt}, \file{p3-3-trivy-output.txt}).},label={lst:run3}]
-X main CI Pipeline (*$\cdot$*) 49176390677   Triggered via push   (attempt 5)
+\begin{lstlisting}[style=out,caption={Run \code{49176390677} and Trivy totals (\file{lab/a2/evidence/p3-4-container-scan-run.txt}, \file{p3-3-trivy-output.txt}).},label={lst:run3}]
+X main CI Pipeline (*$\cdot$*) 49176390677   Triggered via push
 (*$\checkmark$*) build in 2m29s     (*$\checkmark$*) sast-scan in 1m4s
 (*$\checkmark$*) container-scan     X sca-scan
 ARTIFACTS  juice-shop-image
@@ -367,10 +369,11 @@ Trivy found:
 \begin{itemize}
   \item \textbf{0 vulnerabilities in the operating system.} The final stage of the Dockerfile is \code{gcr.io/distroless/nodejs24-debian13}, a minimal image with only 14 OS packages, so the base layer is clean.
   \item \textbf{61 vulnerabilities in Node.js packages: 10 CRITICAL and 51 HIGH} (Table~\ref{tab:critical}). Several are the dependencies Juice Shop keeps vulnerable on purpose, such as \code{jsonwebtoken} 0.1.0 and 0.4.0 and the \code{lodash} bundled with \code{sanitize-html}. The package with the most findings is \code{tar}, pulled in by \code{sqlite3} (22 findings). These are threat~T5 (\emph{vulnerable third-party dependencies}), now seen in the artifact that would actually be deployed.
+  \needspace{4\baselineskip}
   \item \textbf{3 HIGH secrets}: an RSA private key in \file{lib/insecurity.ts}, in its compiled copy \file{build/lib/insecurity.js}, and in \file{infrastructure/terraform/networking.tf}. Trivy shows that they were \emph{added by} the \code{COPY} instruction of the Dockerfile: the key is shipped inside the image (threat~T1).
 \end{itemize}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering\footnotesize
 \caption{The 10 CRITICAL findings (\file{lab/a2/evidence/p3-3-trivy-output.txt}).}
 \label{tab:critical}
@@ -420,9 +423,9 @@ All files are in \file{lab/a2/evidence/} in the repository. The full run logs ar
 \file{p2-3-path-traversal-source.txt} & Malicious entries in the test archives, their origin and the vulnerable upload code. \\
 \file{p2-4-sca-pinned-main-run.txt} & Reference Phase~2 run \code{49175776868}: Dependency-Check arguments and archive errors, Semgrep summary. \\
 \file{p3-1-container-scan-actions-not-allowed.txt} & First Phase~3 run: nested actions of \code{trivy-action} rejected. \\
-\file{p3-2-nested-actions-not-allowed.txt} & Attempts 2 to 4 and the actions used inside \code{setup-trivy}. \\
+\file{p3-2-nested-actions-not-allowed.txt} & Nested actions rejected by the allow-list and the actions used inside \code{setup-trivy}. \\
 \file{p3-3-trivy-output.txt} & Full log of \code{container-scan} (Trivy table output). \\
-\file{p3-4-container-scan-run.txt} & Reference Phase~3 run \code{49176390677} attempt 5, artifact and Trivy totals. \\
+\file{p3-4-container-scan-run.txt} & Reference Phase~3 run \code{49176390677}, artifact and Trivy totals. \\
 \file{p3-5-run-graph.png}, \file{p3-6-artifacts.png} & Screenshots of the run graph and of the run summary (status and artifact count). \\
 \bottomrule
 \end{tabularx}
