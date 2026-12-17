@@ -1,0 +1,10 @@
+LES 2026 - Tutorial 10 - Exercise 2 (Build and Scan)
+
+Repository: https://github.com/FranciscoPereira474/secdevops--lab
+ci.yml:     https://github.com/FranciscoPereira474/secdevops--lab/blob/main/.github/workflows/ci.yml
+
+Workflow runs (https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/<ID>):
+  Setup (renamed upstream CI)  49173557369              commit 95ec5aafd
+  Phase 1                      49174765132              commit bfc088406
+  Phase 2                      49175776868              commit 6069bcad4
+  Phase 3                      49176390677 (attempt 5)  commit d10448b3d
