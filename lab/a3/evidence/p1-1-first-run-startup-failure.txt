@@ -1,0 +1,17 @@
+# Phase 1: run 50136775876 (push do commit 2f800619b 'feat: Implement security gates') - 17 dez 2026
+# startup_failure: github/codeql-action/upload-sarif ainda nao estava na allowlist do repo
+
+$ gh run view 50136775876
+
+X main CI Pipeline · 50136775876
+Triggered via push less than a minute ago
+
+X This run likely failed because of a workflow file issue.
+
+For more information, see: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50136775876
+
+$ gh run view 50136775876 --json status,conclusion,event,headSha,jobs,createdAt,updatedAt,url
+{"conclusion":"startup_failure","createdAt":"2026-12-17T19:20:00Z","event":"push","headSha":"2f800619bf2253c536cee710f0ee4562599d9cc9","jobs":[],"status":"completed","updatedAt":"2026-12-17T19:20:00Z","url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50136775876"}
+
+# Annotation na pagina do run (https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50136775876):
+The action github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 is not allowed in FranciscoPereira474/secdevops--lab because all actions must be from a repository owned by FranciscoPereira474 or match one of the patterns: actions/cache/restore@*, actions/cache/save@*, actions/cache@*, actions/checkout@*, actions/download-artifact@*, actions/upload-artifact@*, aquasecurity/setup-trivy@*, aquasecurity/trivy-action@*, dependency-check/Dependency-Check_Action@*, docker/build-push-action@*, docker/setup-buildx-action@*. All actions must also be pinned to a full-length commit SHA.
