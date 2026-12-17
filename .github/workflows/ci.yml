@@ -33,22 +33,33 @@ jobs:
         with:
           name: juice-shop-image
           path: /tmp
-      - name: Scan image with Trivy (report only)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - name: Scan image with Trivy (security gate)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (the statement's 0.28.0 tag no longer exists: tags were moved to the v prefix after the March 2026 supply-chain attack)
         with:
           input: /tmp/juice-shop-image.tar
           format: table
-          severity: CRITICAL,HIGH
-          exit-code: '0'
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
   sast-scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Run Semgrep SAST scan
         run: |
           pip install semgrep
-          semgrep scan --config auto
+          semgrep scan --config auto --sarif \
+            --output semgrep.sarif || true
+      - name: Upload SARIF to Security tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
+        with:
+          sarif_file: semgrep.sarif
   sca-scan:
     runs-on: ubuntu-latest
     steps:
@@ -62,3 +73,10 @@ jobs:
           format: "HTML"
           out: "reports"
           args: "--disableYarnAudit"
+      - name: Upload SCA report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sca-report
+          path: reports/dependency-check-report.html
+          if-no-files-found: warn
