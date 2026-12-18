@@ -1,0 +1,7 @@
+# Phase 1: run 50138067023 (workflow_dispatch, commit 8b1eaa738) - 17 dez 2026
+# startup_failure outra vez: a allowlist ainda nao tinha sido guardada com github/codeql-action/upload-sarif
+
+$ gh run view 50138067023 --json status,conclusion,event,headSha,jobs,createdAt,url
+{"conclusion":"startup_failure","createdAt":"2026-12-17T19:26:23Z","event":"workflow_dispatch","headSha":"8b1eaa7385c5411d3266778d294c2d39a8333547","jobs":[],"status":"completed","url":"https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50138067023"}
+
+# Annotation na pagina do run: igual a de 50136775876 (upload-sarif@107d1bed... is not allowed; lista de padroes sem upload-sarif)

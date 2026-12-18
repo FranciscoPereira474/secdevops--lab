@@ -1,0 +1,423 @@
+% =====================================================================
+% LES2026 - Tutorial 10 (DevSecOps Pipeline) - Exercise 3 report
+% Build:  latexmk -pdf main.tex   (from lab/a3/report)
+% NOTE: never paste secrets from the scan logs here (the Gitleaks hook blocks the commit).
+% DRAFT markers: paragraphs marked "% DRAFT" are first drafts of the group's own
+% assessment and must be rewritten in our own words before submission.
+% CONFIRM markers: classifications the group still has to confirm.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.88]{inconsolata}
+\usepackage{microtype}
+\usepackage[margin=2.1cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{amssymb}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,multirow,longtable}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{csquotes}
+\usepackage[section,above]{placeins}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{../evidence/}}
+
+% ---------- layout ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.38em}
+\setlist{itemsep=0.15em,topsep=0.3em,parsep=0pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\titleformat*{\section}{\Large\bfseries\raggedright}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Exercise 3 -- Security Gates}
+\fancyhead[R]{\small LES2026 -- Tutorial 10}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% ---------- helpers ----------
+\DeclareRobustCommand{\file}[1]{\path{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{covpart}{RGB}{252,222,170}
+\definecolor{covnot}{RGB}{244,190,185}
+\definecolor{covfull}{RGB}{200,232,200}
+\newcommand{\Partly}{\cellcolor{covpart}Partly covered}
+\newcommand{\NotCov}{\cellcolor{covnot}Not covered}
+
+% ---------- listings ----------
+\lstdefinelanguage{yaml}{
+  comment=[l]{\#},
+  morestring=[b]",
+  sensitive=true
+}
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true, upquote=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{$\hookrightarrow$\space},
+  showstringspaces=false, xleftmargin=3pt, xrightmargin=3pt,
+  aboveskip=0.5em, belowskip=0.3em, captionpos=t,
+  escapeinside={(*}{*)}
+}
+\lstdefinestyle{yamlcode}{style=base, language=yaml,
+  commentstyle=\color{black!55}\itshape, stringstyle=\color{blue!45!black}}
+\lstdefinestyle{out}{style=base, commentstyle=\color{black!55}\itshape,
+  morecomment=[l]{\#\ }}
+\renewcommand{\lstlistingname}{Listing}
+% =====================================================================
+\begin{document}
+
+% ---------------------------- cover ----------------------------------
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \includegraphics[width=4.6cm]{uc-logo.png}\par
+  \vspace{0.9cm}
+  {\large\scshape Faculty of Sciences and Technology\par}
+  \vspace{4pt}
+  {\scshape Department of Informatics Engineering\par}
+  \vspace{4pt}
+  {\itshape MSc in Software Engineering\par}
+  \vspace{1.4cm}
+  {\large LES2026 -- Tutorial 10: DevSecOps Pipeline\par}
+  \vspace{2.2cm}
+  {\Huge\bfseries Exercise 3 -- Security Gates\par}
+  \vspace{0.6cm}
+  {\Large Policy-driven gates, secret scanning\\[0.2em] and threat traceability\par}
+  \vspace{2.4cm}
+  {\large
+  \begin{tabular}{rl}
+    Lecturer: & Naghmeh Ivaki\\
+    Submission date: & 4 January 2027\\
+    Repository: & \url{https://github.com/FranciscoPereira474/secdevops--lab}\\
+  \end{tabular}\par}
+  \vspace{2.2cm}
+  {\large Group members\par}
+  \vspace{0.4cm}
+  {\large \textbf{Francisco Pereira -- 20227071}\par}
+  \vspace{0.2cm}
+  {\large \textbf{Lucas Caetano -- 2025165555}\par}
+  \vspace{0.2cm}
+  {\large \textbf{Tiago Mendes -- 2022216857}\par}
+  \vfill
+\end{titlepage}
+
+{\small\tableofcontents}
+\clearpage
+
+% ---------------------------- introduction ---------------------------
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+This report documents Exercise~3 of the DevSecOps Pipeline lab. We took the CI workflow of Exercise~2, \file{.github/workflows/ci.yml}, and turned its passive scans into policy-driven security gates (Phase~1): Semgrep results now go to GitHub code scanning, the Dependency-Check report is kept as an artifact, and Trivy fails the build on CRITICAL vulnerabilities that have a fix. In Phase~2 we added secret scanning with Gitleaks in CI, tuned the container gate with a documented exception (Option~B), defined the gate policy and mapped the threats of Exercise~1 to the controls in a traceability matrix. Section~\ref{sec:tm} describes version~2 of the Threat Dragon model.
+
+Each technical claim points to its evidence: a listing, a table, a commit hash, a workflow run ID or a file in \file{lab/a3/evidence/} (Appendix~\ref{app:evidence}). Table~\ref{tab:runs} lists the runs we refer to.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Reference workflow runs.}
+\label{tab:runs}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}P{2.5cm}P{2.7cm}L@{}}
+\toprule
+\textbf{Step} & \textbf{Run ID} & \textbf{Event, commit} & \textbf{Result} \\
+\midrule
+Phase 1 (blocked) & \code{50136775876} & push, \code{2f800619b} & \code{startup\_failure}: \code{upload-sarif} not on the allow-list (Section~\ref{sec:allow}). \\
+Phase 1 & \code{50267531493} & manual, \code{8b1eaa738} & \code{build}, \code{sast-scan} succeeded; \code{container-scan} (gate) and \code{sca-scan} failed. \\
+Phase 2 & \code{50273716605} & push, \code{f98797004} & \code{secret-scan} succeeded (1 commit); Trivy 7 CRITICAL after the exception; run \emph{failure}. \\
+Phase 2 & \code{50273763198} & manual, \code{f98797004} & \code{secret-scan} failed: 218 findings in 21\,466 commits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Commit \code{8b1eaa738} only adds notes and evidence on top of \code{2f800619b} (\emph{feat: Implement security gates}); its \file{ci.yml} is the same.
+
+% =====================================================================
+\section{Phase 1: Implementing security gates}\label{sec:phase1}
+
+\subsection{Changes to the workflow}
+We applied the three changes of the statement to the existing jobs (Listing~\ref{lst:ci1}):
+\begin{itemize}
+  \item \textbf{\code{sast-scan}} writes Semgrep's results as SARIF (\code{-{}-sarif -{}-output semgrep.sarif || true}) and uploads them with \code{github/codeql-action/upload-sarif}. The job gets its own \code{permissions}: \code{security-events:~write} to publish the results in the Security tab and \code{actions:~read}; every other job keeps the workflow-wide \code{contents:~read}.
+  \item \textbf{\code{sca-scan}} uploads \file{reports/dependency-check-report.html} as the artifact \code{sca-report}, with \code{if:~always()} so that it is kept even when the scan step fails.
+  \item \textbf{\code{container-scan}} turns Trivy into a gate: \code{severity:~CRITICAL}, \code{ignore-unfixed:~true} and \code{exit-code:~'1'}.
+\end{itemize}
+
+Two differences from the statement are deliberate. As in Exercise~2, the repository only accepts allowed actions pinned to a full commit SHA, so every \code{uses} is a SHA with the version as a comment. And the statement's \code{aquasecurity/trivy-action@0.28.0} cannot be used at all: that tag no longer exists. After the supply-chain attack on Trivy in March 2026, Aqua moved all tags to a \code{v} prefix (\code{v0.28.0}) and kept only \code{0.35.0} without it, as the notes of release \code{v0.35.0} explain. A workflow that referenced \code{@0.28.0} would now fail, because GitHub cannot resolve the tag (\code{gh api repos/aquasecurity/trivy-action/git/ref/tags/0.28.0} returns 404); one that referenced a tag rewritten during the attack would have run the attacker's code. Pinning by SHA protects against both, so we kept the pinned \code{v0.36.0} commit used in Exercise~2 (threat~T3).
+
+\lstinputlisting[style=yamlcode,caption={\file{ci.yml} after Phase~1 (commit \code{2f800619b}, \file{lab/a3/evidence/p1-0-ci-phase1.yml}).},label={lst:ci1},firstline=27]{../evidence/p1-0-ci-phase1.yml}
+
+\subsection{Getting the new action approved}\label{sec:allow}
+The push of \code{2f800619b} started run \code{50136775876}, which ended in \code{startup\_failure} after 0\,s without creating any job. GitHub's annotation says that \code{github/codeql-action/upload-sarif@107d1bed\ldots} \enquote{is not allowed} and lists the allowed patterns. A manual run after the owner first edited the allow-list (\code{50138067023}) failed in the same way because the list had not been saved; once it was, run \textbf{\code{50267531493}} executed all jobs. This is the third time the allow-list stopped an action before any code ran (threat~T3).
+
+\subsection{Q1. Container security: did the gate block the pipeline?}\label{sec:q1}
+Yes. Trivy reported \textbf{9 CRITICAL vulnerabilities, all with a fix}, in Node.js packages of the image (Table~\ref{tab:trivy1}), and exited with code~1, so \code{container-scan} failed.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Trivy gate findings, run \code{50267531493} (\file{p1-4-trivy-gate-output.txt}): \code{Total: 9 (CRITICAL: 9)}.}
+\label{tab:trivy1}
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}P{2.6cm}P{1.6cm}P{1.4cm}L@{}}
+\toprule
+\textbf{Package} & \textbf{Vulnerability} & \textbf{Installed} & \textbf{Fixed} & \textbf{Problem} \\
+\midrule
+\code{crypto-js} & CVE-2023-46233 & 3.3.0 & 4.2.0 & PBKDF2 far weaker than specified \\
+ & CVE-2026-71851 & 3.3.0 & 4.0.0 & Insufficient entropy in secret generation \\
+\code{handlebars} & CVE-2026-106445, CVE-2026-106446 & 4.7.9 & 4.7.10 & JavaScript injection (two variants) \\
+\code{jsonwebtoken} & CVE-2015-9235 & 0.1.0 and 0.4.0 & 4.2.2 & Token verification bypass (counted twice) \\
+\code{lodash} & CVE-2019-10744 & 2.4.2 & 4.17.12 & Prototype pollution in \code{defaultsDeep} \\
+\code{proxy-addr} & CVE-2026-90711 & 2.0.7 & 2.0.8 & IP spoofing via IPv4-mapped IPv6 \\
+\code{tar} & CVE-2026-59873 & 6.2.1 & 7.5.19 & Denial of service via a gzip bomb \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Compared with the report-only scan of Exercise~2 (\code{CRITICAL,HIGH}, 10 CRITICAL and 51 HIGH), three things disappeared: the 51 HIGH findings, which are outside the new \code{severity}; \code{marsdb} (GHSA-5mrr-rgp6-x4gr), a CRITICAL without a fix, hidden by \code{ignore-unfixed}; and the three private keys that Trivy's secret scanner had found, because Trivy rates them HIGH and the severity filter also applies to secrets.
+
+% DRAFT
+We consider the result correct for a gate: every finding has an upgrade available, so the build fails on something the team can act on. Many of these packages are vulnerable on purpose (Juice Shop's challenges), which is why Phase~2 adds a documented exception rather than an upgrade. Note also that \code{needs: build} only orders the jobs: no job depends on \code{container-scan}, so here \enquote{blocking} means that the run fails. In a pipeline with a deployment job, that job would declare \code{needs: container-scan} and would not run.
+
+\subsection{Q2. SAST: alerts in GitHub code scanning}
+The upload created code scanning analysis \code{2434280607} (tool \emph{Semgrep OSS}) with \textbf{70 open alerts}: 21 \emph{error}, 46 \emph{warning} and 3 \emph{note} (Semgrep's SARIF levels; \file{p1-7-code-scanning-alerts.txt}, Figure~\ref{fig:codescan}). They are the same 70 findings as in Exercise~2; what changed is where they live: each alert now has a state, a history and a link to the code. The main types are:
+\begin{itemize}
+  \item \textbf{Injection:} SQL injection through Sequelize raw queries (6 \code{express-sequelize-injection} alerts, e.g.\ \file{routes/login.ts:34} and \file{routes/search.ts:23}, threat~T6), shell injection in the upstream workflows (7 \code{run-shell-injection}), \code{eval} and code built from strings.
+  \item \textbf{Hard-coded secrets:} JWT tokens (3), HMAC keys (2), a JWT secret, a generic secret and an AWS key ID.
+  \item \textbf{CI supply chain:} 7 mutable action tags in three upstream workflows and one \code{curl | sh}.
+  \item \textbf{Files and redirects:} \code{res.sendFile} and directory listing (9), path traversal, an open redirect.
+  \item \textbf{XSS and other web issues:} unescaped templates, a script tag built from a variable, non-literal regular expressions.
+  \item \textbf{Infrastructure:} 17 Terraform/AWS findings (public subnets, load balancers with old TLS, no access logs, unencrypted log groups).
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \IfFileExists{../evidence/p1-8-code-scanning.png}{%
+    \includegraphics[width=0.85\textwidth]{p1-8-code-scanning.png}}{%
+    \fbox{\parbox[c][2.5cm][c]{0.8\textwidth}{\centering Screenshot pending: \file{lab/a3/evidence/p1-8-code-scanning.png} (Security $\rightarrow$ Code scanning)}}}
+  \caption{GitHub $\rightarrow$ Security $\rightarrow$ Code scanning after run \code{50267531493}.}
+  \label{fig:codescan}
+\end{figure}
+
+\subsection{Q3. SCA: the \code{sca-report} artifact}
+The artifact holds Dependency-Check's HTML report (\file{p1-5-sca-report.html}, summary in \file{p1-6-sca-report-summary.txt}): \textbf{54 dependencies analysed, 41 vulnerable, 125 vulnerabilities}, none suppressed. By highest severity, 8 dependencies are CRITICAL (\code{cross-spawn}, \code{crypto-js}, \code{handlebars}, \code{jsonwebtoken} 0.4.0, \code{lodash} 2.4.2, \code{marsdb}, \code{proxy-addr}, \code{vite}), 18 HIGH (for example \code{tar} with 23 CVEs, \code{undici} 16, \code{sanitize-html} 1.4.2 with 10, \code{express-jwt}, \code{jws}, \code{multer}, \code{ws}), 11 MEDIUM, 3 MODERATE and 1 LOW.
+
+% DRAFT
+The potential impact groups into five kinds: bypassing authentication (\code{jsonwebtoken}, \code{express-jwt}, \code{jws} accept forged tokens, threat~T8); code execution (\code{handlebars}, prototype pollution in \code{lodash}); cross-site scripting through an old \code{sanitize-html} (T7); denial of service (\code{tar}, \code{undici}, \code{brace-expansion}, \code{qs}; T11); and weak cryptography (\code{crypto-js}, \code{elliptic}). Many are kept on purpose for the Juice Shop challenges, but in a real project the authentication and code-execution ones would be fixed first.
+
+% CONFIRM: only 54 dependencies seems low for Juice Shop; check in the HTML which lock files were analysed.
+
+\subsection{Q4. Final outcome of the workflow}
+Run \code{50267531493} ended in \textbf{failure} (\file{p1-2-gates-run.txt}):
+\begin{itemize}
+  \item \code{build} succeeded (2\,min\,15\,s) and exported the image artifact.
+  \item \code{sast-scan} succeeded: without \code{-{}-error}, Semgrep reports its findings without failing the step, and the SARIF upload ran.
+  \item \code{container-scan} failed, as intended: the Trivy gate found 9 CRITICAL vulnerabilities with a fix.
+  \item \code{sca-scan} failed, but not because of a policy: as in Exercise~2, Dependency-Check stops with an error on the test archives with path-traversal entries (\file{test/files/*.zip}). Thanks to \code{if:~always()} the report was uploaded anyway.
+\end{itemize}
+
+\subsection{Q5. Why Semgrep ends with \code{|| true}}
+% DRAFT
+Without \code{-{}-error}, \code{semgrep scan} exits with code~0 whatever it finds (Exercise~2), so findings alone never fail the step. \code{|| true} forces success in every other case too: SAST informs and never blocks, which is the intended configuration for Phase~1, and it would also neutralise \code{-{}-error} if that flag were added (Option~A removes \code{|| true} for this reason). The cost is that it hides failures of Semgrep itself: if it could not download its rules, the job would be green without any SARIF, and nobody would notice that the scan did not run. The \code{if:~always()} on the upload step would already keep the upload when the scan step fails, so \code{|| true} is about not failing the job, not about keeping the report.
+
+\subsection{Q6. What \code{ignore-unfixed:~true} changes}\label{sec:q6}
+% DRAFT
+Trivy only reports vulnerabilities for which a fixed version exists. The gate then fails only on findings the team can resolve by upgrading, which keeps it actionable. The limitation is that unfixed vulnerabilities do not just escape the gate: they vanish from the output. \code{marsdb} is CRITICAL and has no fix, and it is in the image, yet nothing in the run shows it. A risk with no fix still needs a decision (replace the package, isolate it, accept it). A second, report-only Trivy step without \code{ignore-unfixed}, or documented exceptions, would keep it visible.
+
+% =====================================================================
+\section{Phase 2: Tuning the gates and closing the loop}\label{sec:phase2}
+
+\subsection{Secret scanning in CI}\label{sec:gitleaks}
+We added the \code{secret-scan} job of the statement (Listing~\ref{lst:secret}), with \code{gitleaks/gitleaks-action} pinned to \code{v2.3.9}, and committed it as \code{f98797004} together with Option~B (Section~\ref{sec:optb}).
+
+\lstinputlisting[style=yamlcode,caption={\code{secret-scan} job (final \file{ci.yml}).},label={lst:secret},firstline=47,lastline=59]{../../../.github/workflows/ci.yml}
+
+\paragraph{What the action actually scans.} Reading the action's source (\file{src/gitleaks.js}) shows that the commits it scans depend on the event. On \code{push} it scans only the pushed commits (\code{-{}-log-opts=-1} for a single commit, otherwise a range); on \code{pull\_request} only the commits of the pull request; only on \code{workflow\_dispatch} and \code{schedule} does it scan the whole history. So \code{fetch-depth: 0} gives a full-history scan only when the workflow is started manually or on a schedule. Our two runs on the same commit show it:
+
+\begin{lstlisting}[style=out,caption={Gitleaks in the push run and in the manual run (\file{p2-1-push-run.txt}, \file{p2-2-gitleaks-full-history-run.txt}).},label={lst:gl}]
+# run 50273716605, event push
+gitleaks cmd: gitleaks detect --redact -v --exit-code=2 ... --log-opts=-1
+INF 1 commits scanned.
+INF no leaks found
+# run 50273763198, event workflow_dispatch
+gitleaks cmd: gitleaks detect --redact -v --exit-code=2 ...
+INF 21466 commits scanned.
+WRN leaks found: 218
+\end{lstlisting}
+
+\paragraph{Findings.} Gitleaks~8.24.3, with its default rules, found \textbf{218 leaks} (Table~\ref{tab:gl}; the full list, with rule, file, commit and date, is in \file{p2-3-gitleaks-findings.txt}; the action redacts the values).
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Gitleaks findings in the full history (run \code{50273763198}).}
+\label{tab:gl}
+\begin{tabularx}{\textwidth}{@{}P{5.2cm}P{1.2cm}L@{}}
+\toprule
+\textbf{Where} & \textbf{Count} & \textbf{Examples} \\
+\midrule
+Tests (\file{test/}, \file{cypress/}, \code{*.spec.ts}) & 189 & Forged JWTs, test passwords and TOTP secrets in API and end-to-end tests; a passkey private key in \file{test/files/} \\
+Seed data (\file{data/}) & 11 & TOTP secrets and passwords of the seeded users \\
+Server code & 9 & \file{routes/login.*}, \file{server.js}, the RSA private key in \file{lib/insecurity.js} \\
+Frontend (outside specs) & 4 & Passkey provider IDs (AAGUIDs) and a token contract address in the faucet component (false positives) \\
+Terraform & 3 & Private keys in \file{networking.tf} \\
+Other & 2 & \file{.travis.yml}; the transcription of our Exercise~1 statement \\
+\midrule
+\textbf{Total} & \textbf{218} & By rule: generic API key 158, JWT 53, private key 6, AWS access token 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% DRAFT
+Almost all findings are intentional test data: Juice Shop needs forged tokens, weak user secrets and a known signing key for its challenges. They still show what a genuine risk would look like in a real project. A private key that signs session tokens (\file{lib/insecurity.js}) lets anyone forge a valid session for any user, which is threat~T8. Cloud credentials (the AWS key rule, the keys in the Terraform files) give access to infrastructure. Long-lived API keys in source files can be used until someone rotates them. Some hits are false positives: the four frontend ones are public identifiers (passkey provider AAGUIDs and a token contract address), and the \code{.travis.yml} hit is probably an encrypted Travis \code{secure:} value.
+
+One finding is ours: the \code{aws-access-token} in \file{lab/course/enunciados/a1-enunciado.md}, commit \code{f80e61e14}. It is the fake AWS key of the Exercise~1 statement, copied into our transcription \emph{before} we installed the pre-commit hook in Exercise~1. The local hook protects only from the moment it is installed and only on the machine where it is installed; the server-side scan found it. The statement's reason for the CI job is that the hook can be skipped with \code{-{}-no-verify}; our case adds another: the hook may simply not be installed.
+
+\subsection{Option B: a documented security exception}\label{sec:optb}
+We chose Option~B. The exception accepts CVE-2015-9235 (Listing~\ref{lst:ignore}): \code{jsonwebtoken} 0.1.0 and 0.4.0 are vulnerable on purpose because the Juice Shop JWT challenges depend on them, so upgrading would remove intended training content.
+
+\lstinputlisting[style=out,caption={\file{.trivyignore} (repository root).},label={lst:ignore}]{../../../.trivyignore}
+
+We had to correct the statement in two places:
+\begin{itemize}
+  \item \code{aquasecurity/trivy-action} has \textbf{no \code{args} input} (its \file{action.yaml} at the pinned commit). GitHub would have ignored \code{args: "-{}-ignorefile .trivyignore"} with an \emph{Unexpected input} warning, as happened with the \code{out} input of Dependency-Check in Exercise~2. The action's input for this is \code{trivyignores: .trivyignore}.
+  \item \code{container-scan} had \textbf{no checkout}: its runner only had the image archive, so \file{.trivyignore} would not exist. We added \code{actions/checkout} before downloading the artifact.
+\end{itemize}
+
+\lstinputlisting[style=yamlcode,caption={\code{container-scan} job after Phase~2 (final \file{ci.yml}).},label={lst:cs2},firstline=27,lastline=46]{../../../.github/workflows/ci.yml}
+
+\paragraph{Effect.} In run \code{50273716605} the action logs \code{Found ignorefile '.trivyignore':} and its content, and the total drops from 9 to \textbf{7 CRITICAL}: the two \code{jsonwebtoken} rows are gone (\file{p2-4-trivy-exception-output.txt}). The gate still fails, because the other seven still have a fix; the exception removes only the accepted risk.
+
+% DRAFT
+The documented vulnerability is \emph{not reported at all}: Trivy does not list it as suppressed, it simply disappears. Anyone reading only the scan output cannot tell that it exists; the only record is the versioned \file{.trivyignore} with its reason, owner and review date, and the Git history of that file. The review date is also only a comment: Trivy supports an expiry (\code{CVE-2015-9235 exp:2027-01-15}) that would make the exception lapse automatically, which we would use in a real project. Accepting this CVE also means accepting a token-verification bypass, which the traceability matrix has to show (threat~T8).
+
+\subsection{Security gate policy}
+% CONFIRM: policy to be reviewed by the group.
+Table~\ref{tab:policy} adapts the statement's starting point to what our pipeline actually does.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Security gate policy as implemented.}
+\label{tab:policy}
+\begin{tabularx}{\textwidth}{@{}P{2.3cm}LLL@{}}
+\toprule
+\textbf{Control} & \textbf{What blocks the build?} & \textbf{What only informs?} & \textbf{Who reviews exceptions?} \\
+\midrule
+SAST (Semgrep) & Nothing (\code{|| true}; Option~A was not chosen) & All findings (70), in Security $\rightarrow$ Code scanning & The group, acting as security team: dismiss an alert with a reason in code scanning \\
+SCA (Dependency-Check) & Nothing by policy (the job fails on an analyser error, not on CVEs) & All vulnerable dependencies, in the \code{sca-report} artifact & Security and development team: Dependency-Check suppression file (not used) \\
+Container (Trivy) & CRITICAL vulnerabilities with a fix & Nothing else is shown: HIGH and unfixed findings are hidden (Sections~\ref{sec:q1} and~\ref{sec:q6}) & The group, acting as security/DevOps team: \file{.trivyignore} entry with reason, owner and review date \\
+Secret scanning (Gitleaks) & Any finding in the scanned commits (new commits on push; full history on manual runs) & Nothing: every finding fails the job (no \file{.gitleaksignore}); the SARIF is kept as an artifact. Commits outside the scanned range (older history on push) are not seen at all & Security team: \file{.gitleaksignore} by fingerprint for documented false positives (not used) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% DRAFT
+We block where there is a clear action: a CRITICAL vulnerability with a fix can be upgraded, and a committed secret must be removed and rotated. SAST and SCA stay informational because Juice Shop contains so many intentional findings that a blocking gate would always fail and would teach the team to ignore it. A real project would start like this and lower the thresholds as the backlog is cleared.
+
+One limitation applies to all four rows: \enquote{blocking} only makes the run fail. There is no deployment job and \code{main} is not protected (\code{gh api .../branches/main} reports \code{protected: false}), so nothing prevents a push or a merge while the pipeline is red. With the repository now public, branch protection with required status checks is available on the free plan and would make these gates effective.
+
+\subsection{Traceability matrix}\label{sec:matrix}
+% CONFIRM: coverage classifications to be confirmed by the group.
+Table~\ref{tab:matrix} maps each threat of our Exercise~1 model to the controls implemented in Exercises~1 to~3. We call a threat \emph{covered} only if a control prevents it or reliably stops it in the pipeline; \emph{partly covered} if a control addresses it directly but only detects it or leaves a known gap; and \emph{not covered} if no control addresses it directly (at most indirect detection).
+
+{\footnotesize
+\begin{longtable}{@{}P{2.9cm}P{3.6cm}P{3.1cm}P{1.6cm}P{3.85cm}@{}}
+\caption{Traceability matrix: Exercise~1 threats, controls and pipeline evidence.}\label{tab:matrix}\\
+\toprule
+\textbf{Threat (Ex.~1)} & \textbf{Implemented control} & \textbf{Pipeline evidence} & \textbf{Coverage} & \textbf{Justification} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Threat (Ex.~1)} & \textbf{Implemented control} & \textbf{Pipeline evidence} & \textbf{Coverage} & \textbf{Justification} \\
+\midrule
+\endhead
+T1 Secret committed to the repository & Gitleaks pre-commit hook; \code{secret-scan} job; Trivy secret scanner & Run \code{50273763198} (218 findings, including a fake AWS key committed before the hook was installed) & \Partly & CI detection happens after the push; on push only new commits are scanned; findings do not block merges; Trivy's CRITICAL filter hides its HIGH secret findings \\
+T2 Unreviewed or malicious code pushed to main & CI on push and pull request with four scans & Runs \code{50267531493}, \code{50273716605} & \Partly & The gates run, but \code{main} is not protected, so a red run stops nothing \\
+T3 Poisoned pipeline execution / untrusted actions & SHA pinning, action allow-list, least-privilege permissions per job & Runs \code{50136775876}, \code{50138067023} (\code{startup\_failure}); removed \code{0.28.0} tag & \Partly & Actions are controlled, but \code{pip install semgrep} and the Dependency-Check image (\code{:latest}) are not pinned \\
+T4 Unpinned or tampered container image & Image built in our pipeline; Trivy gate & Run \code{50267531493} (gate failed on 9 CRITICAL) & \Partly & Base images by tag, not digest; image not signed; local \file{docker-compose.yml} uses \code{:latest} \\
+T5 Vulnerable third-party dependencies & Dependency-Check (informs); Trivy gate (blocks CRITICAL with a fix) & \code{sca-report} of \code{50267531493}; Trivy 9 $\rightarrow$ 7 & \Partly & Everything is detected, but only CRITICAL with a fix blocks; HIGH and unfixed findings only inform or are hidden \\
+T6 SQL injection & Semgrep $\rightarrow$ code scanning & Analysis \code{2434280607}: 6 Sequelize injection alerts & \Partly & Detected but informational (\code{|| true}) \\
+T7 XSS steals the session token & Semgrep template rules & Template and script-tag alerts in \code{2434280607} & \Partly & Static patterns only; no DAST, no CSP or HttpOnly cookie \\
+T8 Account impersonation & None at runtime; Dependency-Check reports the JWT libraries (Trivy no longer does after the exception) & CVE-2015-9235 accepted in \file{.trivyignore} & \NotCov & Risk accepted for the training application \\
+T9 Unauthorized access to stored data & Indirect: SAST finds the SQL injection paths & As T6 & \NotCov & No control on data at rest or database access \\
+T10 Unsigned commits and insufficient audit trail & None & -- & \NotCov & No signed-commit requirement, \code{main} unprotected \\
+T11 Denial of service & Indirect: scanners report DoS CVEs (\code{tar}, \code{undici}) & \file{p1-4}, \file{p1-6} evidence files & \NotCov & No rate limiting or resource limits \\
+\bottomrule
+\end{longtable}
+}
+
+% DRAFT
+The pipeline covers the delivery side best: who can run code in it (T3), what goes into the image (T4, T5) and secrets in the history (T1). None of the threats is fully covered, mostly because detection is not yet tied to enforcement. The runtime threats of the application (T8 to T11) are outside what a build pipeline can fix: they need changes in the application or its deployment.
+
+% =====================================================================
+\section{Threat model version 2}\label{sec:tm}
+\file{lab/threat-model/JuiceShop_Threat_Model_v2.json} updates the Exercise~1 model; the version handed in for Exercise~1 is kept unchanged next to it. The DFD, the threats, their identifiers and their ratings are the same: the ratings describe the inherent risk, and the residual risk is described in words. For each threat, the \emph{mitigation} field now has five parts: the controls planned in Exercise~1 (original text), the controls implemented, the evidence (run IDs, code scanning analysis, evidence files), the remaining gap and the coverage from Table~\ref{tab:matrix}. The status follows the matrix: a threat becomes \emph{Mitigated} only when it is covered, so all eleven remain \emph{Open}. The file is generated from version~1 by \file{lab/threat-model/make_tm_v2.py}, so the change can be reproduced and reviewed.
+
+\begin{figure}[h]
+  \centering
+  \IfFileExists{../evidence/p3-1-threat-dragon-v2.png}{%
+    \includegraphics[width=0.85\textwidth]{p3-1-threat-dragon-v2.png}}{%
+    \fbox{\parbox[c][2.5cm][c]{0.8\textwidth}{\centering Screenshot pending: \file{lab/a3/evidence/p3-1-threat-dragon-v2.png} (v2 opened in Threat Dragon)}}}
+  \caption{Threat model version~2 opened in Threat Dragon.}
+  \label{fig:tm}
+\end{figure}
+
+% ---------------------------- conclusion ----------------------------
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+% DRAFT
+The pipeline now enforces two policies: a CRITICAL vulnerability with a fix in the image fails the build, and so does a secret in the scanned commits. SAST and SCA results are kept where the team can work on them (code scanning, the \code{sca-report} artifact), and one accepted risk is documented with a reason, an owner and a review date. Building it also showed how much the details of each tool matter: Trivy's severity filter hides secrets, \code{ignore-unfixed} hides an unfixable CRITICAL, an exception removes a vulnerability from the report entirely, and the Gitleaks action scans the full history only when started manually. The statement's own Trivy tag disappeared after a supply-chain attack, which is the strongest argument we found for SHA pinning.
+
+The main gap is enforcement. Without branch protection a failing gate does not stop anything, and the runtime threats of the application remain open. The next steps would be required status checks on \code{main}, a scheduled full-history secret scan, expiring exceptions, and a SAST gate on the highest-severity rules once the intentional findings are triaged.
+
+% ---------------------------- appendix ------------------------------
+\clearpage
+\appendix
+\section{Evidence index}\label{app:evidence}
+All files are in \file{lab/a3/evidence/} in the repository. The Gitleaks action redacts secret values; no secret values are reproduced in this report.
+
+{\footnotesize\noindent
+\begin{tabularx}{\textwidth}{@{}P{6.2cm}L@{}}
+\toprule
+\textbf{File} & \textbf{What it shows} \\
+\midrule
+\file{p1-0-ci-phase1.yml} & \file{ci.yml} as committed in Phase~1 (\code{2f800619b}). \\
+\file{p1-1-first-run-startup-failure.txt} & Run \code{50136775876}: \code{startup\_failure} and GitHub's allow-list annotation. \\
+\file{p1-1b-second-startup-failure.txt} & Manual run \code{50138067023}: second \code{startup\_failure} (allow-list not yet saved). \\
+\file{p1-2-gates-run.txt}, \file{p1-3-gates-run-log.txt} & Phase~1 run \code{50267531493}: summary and full log. \\
+\file{p1-4-trivy-gate-output.txt} & Trivy gate output (9 CRITICAL). \\
+\file{p1-5-sca-report.html}, \file{p1-6-sca-report-summary.txt} & The \code{sca-report} artifact and its summary. \\
+\file{p1-7-code-scanning-alerts.txt} & The 70 code scanning alerts of analysis \code{2434280607}. \\
+\file{p1-8-code-scanning.png} & Screenshot of Security $\rightarrow$ Code scanning (pending). \\
+\file{p2-1-push-run.txt} & Phase~2 push run \code{50273716605}, including the Gitleaks log (1 commit). \\
+\file{p2-2-gitleaks-full-history-run.txt} & Manual run \code{50273763198}: Gitleaks over 21\,466 commits, 218 leaks. \\
+\file{p2-3-gitleaks-findings.txt} & Gitleaks findings by rule, location, file and commit. \\
+\file{p2-4-trivy-exception-output.txt} & Trivy with \file{.trivyignore}: 7 CRITICAL. \\
+\file{p3-1-threat-dragon-v2.png} & Threat model v2 in Threat Dragon (pending). \\
+\bottomrule
+\end{tabularx}
+}
+
+\end{document}
