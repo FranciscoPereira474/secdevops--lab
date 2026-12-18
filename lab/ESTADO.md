@@ -9,7 +9,7 @@
 |---|---|---|
 | A1 Plan and Protect | **Entregue** (10 dez 2026, commit `6ac655cef`): PDF + JSON do Threat Dragon. | `lab/a1/entrega/`, `lab/a1/notas.md`, `lab/a1/evidence/` |
 | A2 Build and Scan | **Feito**: Requirements + Phases 1–3 com evidência; relatório `lab/a2/report/main.pdf` (commit `540be11c0`). Falta: o grupo reescrever por palavras próprias "Why it is dangerous", o parágrafo sobre `@main` e a Conclusion; **entregar** até 17 dez 2026 (PDF + repo link + `ci.yml`). | `lab/a2/notas.md`, `lab/a2/evidence/`, `lab/a2/report/` |
-| A3 Enforce and Integrate | **Em curso**: enunciado transcrito (`lab/course/enunciados/a3-enunciado.md`); Phase 1 feita (run de referência `50267531493`); Phase 2 por começar. Entrega 4 jan 2027: PDF + repo link + JSON v2. | `lab/a3/notas.md`, `lab/a3/evidence/` |
+| A3 Enforce and Integrate | **Em curso**: enunciado transcrito (`lab/course/enunciados/a3-enunciado.md`); Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) feitas; rascunhos da política e da matriz em `lab/a3/notas.md`. Falta: o grupo rever a política e a matriz, Threat Dragon JSON v2 e relatório. Entrega 4 jan 2027: PDF + repo link + JSON v2. | `lab/a3/notas.md`, `lab/a3/evidence/` |
 
 Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1 e do A2) antes de começar, para não voltar ao PDF.
 
