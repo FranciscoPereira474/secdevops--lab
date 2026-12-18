@@ -104,10 +104,18 @@ Enunciado: `lab/course/enunciados/a3-enunciado.md`. Entrega: 4 jan 2027, 23:59 (
 | T2 Unreviewed or malicious code pushed to main | CI em `push` e `pull_request` com os 4 gates | Runs `50267531493`, `50273716605` | Partly covered: os gates correm, mas sem branch protection nada impede o push/merge |
 | T3 Poisoned pipeline execution / untrusted actions | Pinning por SHA + allowlist + `permissions` mínimas por job | Runs `50136775876`, `50138067023` (`startup_failure`: action fora da allowlist); tag `0.28.0` do Trivy apagada depois do ataque de 2026 | Partly covered: actions controladas, mas `pip install semgrep` sem versão e a imagem `owasp/dependency-check-action:latest` não estão fixadas |
 | T4 Unpinned or tampered container image | Imagem construída no pipeline + Trivy gate | Run `50267531493` (9 CRITICAL, gate falhou) | Partly covered: bases `node:24` e `distroless/nodejs24-debian13` por tag, não por digest; o `docker-compose.yml` local ainda usa `:latest` |
-| T5 Vulnerable third-party dependencies | Dependency-Check (informa) + Trivy gate (bloqueia CRITICAL com fix) | `sca-report` do run `50267531493` (41 deps, 125 CVEs); Trivy 9 → 7 | Covered (deteção) / Partly (só CRITICAL com fix bloqueia; HIGH e sem fix só informam ou ficam ocultos) |
+| T5 Vulnerable third-party dependencies | Dependency-Check (informa) + Trivy gate (bloqueia CRITICAL com fix) | `sca-report` do run `50267531493` (41 deps, 125 CVEs); Trivy 9 → 7 | Partly covered: tudo é detetado, mas só CRITICAL com fix bloqueia; HIGH e sem fix só informam ou ficam ocultos |
 | T6 SQL injection | Semgrep → Code scanning | 6 alertas `express-sequelize-injection` (análise `2434280607`) | Partly covered: deteta mas não bloqueia (`|| true`) |
 | T7 XSS steals the session token | Semgrep (regras de templates) | `template-explicit-unescape`, `unknown-value-with-script-tag` | Partly covered: SAST só vê padrões estáticos; sem DAST |
 | T8 Account impersonation | Nenhum controlo de runtime; Trivy/SCA veem as libs de JWT | CVE-2015-9235 aceite no `.trivyignore` | Not covered: risco aceite e documentado |
 | T9 Unauthorized access to stored data | Indireto (SAST deteta SQLi) | Alertas de T6 | Not covered |
 | T10 Unsigned commits and insufficient audit trail | Nenhum | — | Not covered |
 | T11 Denial of service | Indireto (CVEs de DoS em `tar`, `undici` no Trivy/SCA) | `p1-4`, `p1-6` | Not covered (sem controlo de runtime) |
+
+## Threat Dragon JSON v2 (18 dez 2026)
+
+- Ficheiro novo `lab/threat-model/JuiceShop_Threat_Model_v2.json`; o v1 (`JuiceShop_Threat_Model.json`, entregue no A1) fica igual. Gerado por `lab/threat-model/make_tm_v2.py` a partir do v1 (reprodutível: `python lab/threat-model/make_tm_v2.py <v1> <v2>`).
+- Decisões: estado segue a matriz (`Mitigated` só se *Covered*), por isso as 11 ameaças continuam `Open`; ratings do A1 mantidos (risco inerente); sem ameaças novas e DFD igual.
+- Muda só a descrição do modelo e o campo `mitigation` de cada ameaça: `Planned (A1)` (texto original, intacto) + `Implemented (A1-A3)` + `Evidence` (run IDs, análise do Code scanning, ficheiros de evidência) + `Gap / residual risk` + `Coverage`.
+- Revisto por um segundo agente (estrutura igual ao v1 fora desses campos; todos os números e run IDs confirmados nas evidências). Correções aplicadas: a deteção no CI é que é depois do push (o hook é antes); secret scanning/push protection do GitHub "não configurados pelo grupo" (não dá para confirmar sem admin); CodeQL v3 "scheduled for deprecation"; `undici` vem do Dependency-Check, não do Trivy; T8 já não é reportado pelo Trivy depois da exceção.
+- Falta: abrir o v2 no Threat Dragon (Francisco, Mac) para confirmar que carrega e tirar screenshot para o relatório. **Não gravar na app sem Reload** (já apagou as ameaças uma vez).
