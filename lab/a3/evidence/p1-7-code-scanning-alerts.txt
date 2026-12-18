@@ -1,0 +1,110 @@
+# Phase 1: alertas do Code scanning (GitHub -> Security -> Code scanning), analise 2434280607 'Semgrep OSS' do run 50267531493, commit 8b1eaa738
+# 70 alertas abertos; severidade = nivel SARIF do Semgrep (error/warning/note)
+
+$ gh api repos/FranciscoPereira474/secdevops--lab/code-scanning/analyses
+id 2434280607 | tool Semgrep OSS 1.190.0 | results 70 | rules 1074 | 2026-12-18T09:36:01Z | sarif_id 6f867c92-fac6-11f1-8609-ecccb9be9378
+
+## Por severidade
+     21 error
+      3 note
+     46 warning
+
+## Por regra (sufixo do id)
+      7 error	run-shell-injection
+      6 error	express-sequelize-injection
+      3 error	detected-jwt-token
+      1 error	code-string-concat
+      1 error	detected-aws-access-key-id-value
+      1 error	detected-generic-secret
+      1 error	gha-curl-pipe-shell
+      1 error	remote-property-injection
+      2 note	detect-replaceall-sanitization
+      1 note	unsafe-formatstring
+      7 warning	github-actions-mutable-action-tag
+      5 warning	aws-elb-access-logs-not-enabled
+      5 warning	aws-subnet-has-public-ip-address
+      5 warning	express-check-directory-listing
+      5 warning	insecure-load-balancer-tls-version
+      4 warning	express-res-sendfile
+      3 warning	detect-non-literal-regexp
+      2 warning	aws-cloudwatch-log-group-unencrypted
+      2 warning	eval-detected
+      2 warning	hardcoded-hmac-key
+      1 warning	express-open-redirect
+      1 warning	hardcoded-jwt-secret
+      1 warning	path-join-resolve-traversal
+      1 warning	prototype-pollution-loop
+      1 warning	template-explicit-unescape
+      1 warning	unknown-value-with-script-tag
+
+## Lista completa (n.o, severidade, regra, ficheiro:linha)
+#40  error    generic.secrets.security.detected-aws-access-key-id-value.detected-aws-access-key-id-value  lab/course/enunciados/a1-enunciado.md:155
+#31  error    generic.secrets.security.detected-generic-secret.detected-generic-secret  data/static/users.yml:151
+#32  error    generic.secrets.security.detected-jwt-token.detected-jwt-token  frontend/src/app/app.guard.spec.ts:46
+#33  error    generic.secrets.security.detected-jwt-token.detected-jwt-token  frontend/src/app/last-login-ip/last-login-ip.component.spec.ts:72
+#34  error    generic.secrets.security.detected-jwt-token.detected-jwt-token  frontend/src/app/last-login-ip/last-login-ip.component.spec.ts:78
+#49  error    javascript.express.security.audit.remote-property-injection.remote-property-injection  routes/currentUser.ts:31
+#58  error    javascript.lang.security.audit.code-string-concat.code-string-concat  routes/userProfile.ts:65
+#16  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  data/static/codefixes/dbSchemaChallenge_1.ts:5
+#17  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  data/static/codefixes/dbSchemaChallenge_3.ts:11
+#29  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  data/static/codefixes/unionSqlInjectionChallenge_1.ts:6
+#30  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  data/static/codefixes/unionSqlInjectionChallenge_3.ts:10
+#53  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  routes/login.ts:34
+#56  error    javascript.sequelize.security.audit.sequelize-injection-express.express-sequelize-injection  routes/search.ts:23
+#8   error    yaml.github-actions.security.gha-curl-pipe-shell.gha-curl-pipe-shell  .github/workflows/juice-shop-ci.yml:352
+#10  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-ebook.yml:28
+#11  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-www-legacy.yml:27
+#12  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-www-legacy.yml:36
+#13  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-www.yml:28
+#14  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-www.yml:37
+#15  error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-www.yml:46
+#9   error    yaml.github-actions.security.run-shell-injection.run-shell-injection  .github/workflows/update-challenges-ebook.yml:23
+#27  note     javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization  data/static/codefixes/restfulXssChallenge_2.ts:48
+#28  note     javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization  data/static/codefixes/restfulXssChallenge_2.ts:48
+#60  note     javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring  server.ts:158
+#48  warning  javascript.browser.security.eval-detected.eval-detected  routes/captcha.ts:22
+#57  warning  javascript.browser.security.eval-detected.eval-detected  routes/userProfile.ts:65
+#61  warning  javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing  server.ts:271
+#62  warning  javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing  server.ts:292
+#63  warning  javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing  server.ts:296
+#64  warning  javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing  server.ts:300
+#65  warning  javascript.express.security.audit.express-check-directory-listing.express-check-directory-listing  server.ts:304
+#55  warning  javascript.express.security.audit.express-open-redirect.express-open-redirect  routes/redirect.ts:18
+#50  warning  javascript.express.security.audit.express-res-sendfile.express-res-sendfile  routes/fileServer.ts:32
+#51  warning  javascript.express.security.audit.express-res-sendfile.express-res-sendfile  routes/keyServer.ts:14
+#52  warning  javascript.express.security.audit.express-res-sendfile.express-res-sendfile  routes/logfileServer.ts:14
+#54  warning  javascript.express.security.audit.express-res-sendfile.express-res-sendfile  routes/quarantineServer.ts:14
+#70  warning  javascript.express.security.audit.xss.pug.explicit-unescape.template-explicit-unescape  views/promotionVideo.pug:75
+#45  warning  javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret  lib/insecurity.ts:54
+#42  warning  javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp  lib/codingChallenges.ts:77
+#43  warning  javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp  lib/codingChallenges.ts:79
+#47  warning  javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp  lib/utils.ts:142
+#44  warning  javascript.lang.security.audit.hardcoded-hmac-key.hardcoded-hmac-key  lib/insecurity.ts:42
+#46  warning  javascript.lang.security.audit.hardcoded-hmac-key.hardcoded-hmac-key  lib/insecurity.ts:150
+#41  warning  javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal  lib/antiCheat.ts:202
+#35  warning  javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop  frontend/src/hacking-instructor/helpers/helpers.ts:49
+#59  warning  javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag  routes/videoHandler.ts:71
+#36  warning  terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted  infrastructure/terraform/main.tf:126
+#66  warning  terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted  terraform/main.tf:126
+#19  warning  terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled  data/static/codefixes/iacLeakedKeyChallenge_1.tf:121
+#22  warning  terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled  data/static/codefixes/iacLeakedKeyChallenge_2.tf:121
+#25  warning  terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled  data/static/codefixes/iacLeakedKeyChallenge_3_correct.tf:121
+#38  warning  terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled  infrastructure/terraform/networking.tf:122
+#68  warning  terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled  terraform/networking.tf:122
+#18  warning  terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address  data/static/codefixes/iacLeakedKeyChallenge_1.tf:17
+#21  warning  terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address  data/static/codefixes/iacLeakedKeyChallenge_2.tf:17
+#24  warning  terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address  data/static/codefixes/iacLeakedKeyChallenge_3_correct.tf:17
+#37  warning  terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address  infrastructure/terraform/networking.tf:18
+#67  warning  terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address  terraform/networking.tf:18
+#20  warning  terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version  data/static/codefixes/iacLeakedKeyChallenge_1.tf:159
+#23  warning  terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version  data/static/codefixes/iacLeakedKeyChallenge_2.tf:159
+#26  warning  terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version  data/static/codefixes/iacLeakedKeyChallenge_3_correct.tf:159
+#39  warning  terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version  infrastructure/terraform/networking.tf:160
+#69  warning  terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version  terraform/networking.tf:160
+#1   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/codeql-analysis.yml:23
+#2   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/codeql-analysis.yml:34
+#3   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/codeql-analysis.yml:36
+#4   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/image_actions.yml:30
+#5   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/image_actions.yml:33
+#6   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/image_actions.yml:42
+#7   warning  yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag  .github/workflows/juice-shop-ci.yml:198

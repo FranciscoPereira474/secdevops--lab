@@ -1,0 +1,47 @@
+# Phase 1: resumo do artifact sca-report (run 50267531493) - Dependency-Check, reports/dependency-check-report.html
+# Relatorio completo: p1-5-sca-report.html
+
+Dependencies Scanned: 54 | Vulnerable Dependencies: 41 | Vulnerabilities Found: 125 | Suppressed: 0
+Dependencias vulneraveis por severidade maxima: CRITICAL 8, HIGH 18, MEDIUM 11, MODERATE 3, LOW 1
+
+@cyclonedx/cyclonedx-npm:4.2.1     HIGH      CVEs: 2
+@fastify/busboy:2.1.1              HIGH      CVEs: 2
+@tootallnate/once:1.1.2            LOW       CVEs: 1
+base64url:0.0.6                    MODERATE  CVEs: 1
+basic-ftp:5.3.1                    HIGH      CVEs: 3
+body-parser:1.20.6                 HIGH      CVEs: 1
+brace-expansion:2.1.4              HIGH      CVEs: 3
+compression:1.8.1                  HIGH      CVEs: 1
+cross-spawn:7.0.6                  CRITICAL  CVEs: 3
+crypto-js:3.3.0                    CRITICAL  CVEs: 2
+css-what:8.0.0                     MEDIUM    CVEs: 3
+elliptic:6.6.1                     MEDIUM    CVEs: 1
+engine.io:6.6.11                   HIGH      CVEs: 2
+express-jwt:0.1.3                  HIGH      CVEs: 1
+file-type:16.5.4                   MEDIUM    CVEs: 1
+glob:7.2.3                         MODERATE  CVEs: 1
+handlebars:4.7.9                   CRITICAL  CVEs: 3
+hbs:4.2.1                          MEDIUM    CVEs: 1
+ip-address:10.4.0                  MODERATE  CVEs: 5
+js-yaml:4.3.0                      HIGH      CVEs: 2
+jsonwebtoken:0.4.0                 CRITICAL  CVEs: 4
+jws:0.2.6                          HIGH      CVEs: 2
+lodash:2.4.2                       CRITICAL  CVEs: 4
+marsdb:0.6.11                      CRITICAL  CVEs: 1
+minimatch:10.2.6                   MEDIUM    CVEs: 2
+moment:2.30.1                      MEDIUM    CVEs: 1
+morgan:1.11.0                      MEDIUM    CVEs: 2
+multer:2.4.0                       HIGH      CVEs: 1
+notevil:1.3.3                      MEDIUM    CVEs: 1
+proxy-addr:2.0.7                   CRITICAL  CVEs: 1
+qs:6.15.3                          MEDIUM    CVEs: 3
+sanitize-html:1.4.2                HIGH      CVEs: 10
+semver:6.3.1                       MEDIUM    CVEs: 1
+semver:7.8.5                       MEDIUM    CVEs: 1
+tar:7.5.22                         HIGH      CVEs: 23
+undici:5.29.0                      HIGH      CVEs: 16
+uuid:8.3.2                         HIGH      CVEs: 1
+vite:8.3.0                         CRITICAL  CVEs: 7
+ws:8.18.0                          HIGH      CVEs: 3
+ws:8.21.0                          HIGH      CVEs: 1
+zod:4.4.3                          HIGH      CVEs: 1
