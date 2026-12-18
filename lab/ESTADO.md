@@ -1,7 +1,7 @@
 # Estado do lab (passagem entre chats)
 
 > Ler no início de cada chat novo, depois do `CLAUDE.md`. Atualizar no fim de cada assignment.
-> Última atualização: 14 dez 2026, fim do A2 (relatório feito e commitado; falta entregar).
+> Última atualização: 18 dez 2026, A3 feito (relatório escrito e commitado; falta o grupo rever e entregar).
 
 ## Onde estamos
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | A1 Plan and Protect | **Entregue** (10 dez 2026, commit `6ac655cef`): PDF + JSON do Threat Dragon. | `lab/a1/entrega/`, `lab/a1/notas.md`, `lab/a1/evidence/` |
 | A2 Build and Scan | **Feito**: Requirements + Phases 1–3 com evidência; relatório `lab/a2/report/main.pdf` (commit `540be11c0`). Falta: o grupo reescrever por palavras próprias "Why it is dangerous", o parágrafo sobre `@main` e a Conclusion; **entregar** até 17 dez 2026 (PDF + repo link + `ci.yml`). | `lab/a2/notas.md`, `lab/a2/evidence/`, `lab/a2/report/` |
-| A3 Enforce and Integrate | **Em curso**: enunciado transcrito (`lab/course/enunciados/a3-enunciado.md`); Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) feitas; rascunhos da política e da matriz em `lab/a3/notas.md`. Threat Dragon JSON v2 feito (`lab/threat-model/JuiceShop_Threat_Model_v2.json`); rascunho do relatório em `lab/a3/report/` (compilar com `latexmk -pdf main.tex`). Falta: o grupo rever a política e a matriz (`% CONFIRM`), reescrever os parágrafos `% DRAFT`, screenshots do Code scanning e do Threat Dragon v2, e entregar. Entrega 4 jan 2027: PDF + repo link + JSON v2. | `lab/a3/notas.md`, `lab/a3/evidence/` |
+| A3 Enforce and Integrate | **Feito**: Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) com evidência; política e matriz; Threat Dragon JSON v2 (`lab/threat-model/JuiceShop_Threat_Model_v2.json`, gerado por `make_tm_v2.py`); relatório `lab/a3/report/main.pdf` (12 páginas, revisto por outro agente, linguagem simplificada; commit `8ef6e5f74`). Falta: o grupo reescrever os parágrafos `% DRAFT` por palavras próprias e confirmar a política e a matriz (`% CONFIRM`; se a matriz mudar, voltar a correr `make_tm_v2.py`); screenshots `lab/a3/evidence/p1-8-code-scanning.png` (Security → Code scanning) e `p3-1-threat-dragon-v2.png` (Francisco, Reload antes de gravar), que entram sozinhos no PDF; confirmar se o PDF é individual; **entregar** até 4 jan 2027 (PDF + repo link + JSON v2). | `lab/a3/notas.md`, `lab/a3/evidence/`, `lab/a3/report/` |
 
 Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1 e do A2) antes de começar, para não voltar ao PDF.
 
@@ -37,21 +37,20 @@ O trabalho é feito em duas máquinas:
   - **pinning por SHA obrigatório**: todas as actions com `@<sha40> # vX.Y.Z`. Quando um run falha em 0–3 s com `startup_failure` ou no "Set up job", a causa costuma ser esta; a mensagem exata só aparece na UI do GitHub (annotation), não no `gh`.
   - token por defeito só de leitura; Actions não criam nem aprovam PRs.
 - Workflows ativos: só **`CI Pipeline`** (`.github/workflows/ci.yml`, ID `439849817`: o GitHub reaproveitou o ID do antigo workflow do upstream porque o caminho é o mesmo). Cada push para `main` corre-o (~4 min) e o run termina em *failure* por causa do `sca-scan`; é esperado. Desativados (`disabled_manually`, ficheiros mantidos): os 17 do upstream, incluindo o antigo `ci.yml` agora `juice-shop-ci.yml` (novo ID `452755776`), e o `Hello World` do A1.
-- Limitações de repo privado em conta gratuita: **sem branch protection/rulesets** e **sem secret scanning/push protection**. Afeta T1, T2 e T10 e os gates do A3. O repo tem de estar **visível para o docente** na entrega do A2 (decidir: tornar público ou adicionar o docente como colaborador).
+- O repo passou a **público** (visível para o docente). `main` continua **sem proteção** (`protected: false`): os gates do A3 só põem o run a vermelho, não impedem push/merge. Em repo público a branch protection com required status checks já está disponível (decisão do Francisco).
 
 ## Estado do `ci.yml` (fim do A2)
 
 Jobs: `build` (Buildx, exporta `/tmp/juice-shop-image.tar`, artifact `juice-shop-image` ~116 MB) → `container-scan` (`needs: build`, Trivy v0.36.0 da action / Trivy 0.70.0, `CRITICAL,HIGH`, `exit-code: '0'`); em paralelo `sast-scan` (`pip install semgrep`, `semgrep scan --config auto`, sem `--error`) e `sca-scan` (Dependency-Check fixado no SHA de `main` `1e54355a8`, não na tag `1.1.0`, que está desatualizada e ignora `out`/`args`). Versões das actions = as do enunciado (checkout v4.4.0, buildx v3.12.0, build-push v5.4.0, upload v4.6.2, download v4.3.0); dão aviso de Node 20 deprecado.
 
-## Pendentes para o A3
+## Estado do `ci.yml` (fim do A3)
 
-- **`sca-scan` falha sempre** por causa dos zips de teste (`test/files/arbitraryFileWrite.zip`, `videoExploit.zip`, `passwordProtected.zip`), não por CVEs. Para o gate de SCA (relatório HTML como artifact `sca-report`, INFORMS) é preciso decidir: excluir `test/files` do scan, ou `continue-on-error`/`|| true`, justificando. O relatório HTML hoje perde-se com o runner.
-- **Container gate (BLOCKS):** com `exit-code: '1'` e `severity: CRITICAL`, os 10 CRITICAL (Node.js) fazem falhar o job: resultado esperado, explicar, não esconder. Candidatos a `.trivyignore` (5b) com reason/owner/date: os vulneráveis de propósito (`jsonwebtoken` 0.1.0/0.4.0, `lodash` em `sanitize-html`, `marsdb` sem fix).
-- **SAST gate (INFORMS):** Semgrep para SARIF + upload para o separador Security (`|| true`). No repo privado gratuito o separador Security/code scanning pode não estar disponível: confirmar. Alternativa 5b: Semgrep a bloquear só `ERROR`.
-- **Gitleaks no CI com histórico completo (5a):** ~23 965 commits. Findings esperados: `ctf.key`, chave RSA privada em `lib/insecurity.ts` (também copiada para a imagem, Trivy viu-a), a AWS key falsa do enunciado do A1 (commit `f80e61e14`, falso positivo). Os logs de evidência do A2 **não** devem dar findings: o log do Semgrep copiava uma AWS key de exemplo e um `totpSecret` do código do Juice Shop, que mascarámos antes do commit (o hook bloqueou-o). Bom exemplo para o relatório: o próprio log de um scanner pode espalhar secrets.
+Jobs: `build` → `container-scan` (checkout + Trivy v0.36.0 com `severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: '1'`, `trivyignores: .trivyignore`; falha com 7 CRITICAL, esperado); `secret-scan` (Gitleaks v2.3.9, `fetch-depth: 0`; em push só vê os commits novos, histórico completo só em `workflow_dispatch`/`schedule`: 218 findings); `sast-scan` (Semgrep → SARIF → `upload-sarif` v3.39.7, `|| true`, 70 alertas em Code scanning); `sca-scan` (Dependency-Check, artifact `sca-report`; falha nos zips de teste, não por CVEs). Exceção documentada: `.trivyignore` com CVE-2015-9235 (jsonwebtoken), reason/owner/review date 2027-01-15.
+
+## Regras que continuam a valer
+
 - **Nunca escrever por extenso keys de teste** em ficheiros versionados: o hook bloqueia o commit. Usar `AKIAQWERTY**********`.
-- **Threat model v2:** partir de `lab/threat-model/JuiceShop_Threat_Model.json`. Ameaças todas `Open`; passam a `Mitigated` só com controlo + evidência.
-- **Dois lockfiles** (`package-lock.json` e `frontend/package-lock.json`): o Dependency-Check analisou o repo inteiro; confirmar no relatório HTML se cobre os dois.
+- Threat Dragon: **Reload antes de gravar** se o JSON foi alterado fora da app.
 
 ## Ameaças do A1 (base da traceability matrix do A3)
 
