@@ -1,7 +1,7 @@
 # Estado do lab (passagem entre chats)
 
 > Ler no início de cada chat novo, depois do `CLAUDE.md`. Atualizar no fim de cada assignment.
-> Última atualização: 18 dez 2026, A3 feito (relatório escrito e commitado; falta o grupo rever e entregar).
+> Última atualização: 18 dez 2026, A3 quase pronto (parte técnica feita, rascunho do relatório commitado; falta o grupo fechar o relatório, os screenshots e a entrega).
 
 ## Onde estamos
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | A1 Plan and Protect | **Entregue** (10 dez 2026, commit `6ac655cef`): PDF + JSON do Threat Dragon. | `lab/a1/entrega/`, `lab/a1/notas.md`, `lab/a1/evidence/` |
 | A2 Build and Scan | **Feito**: Requirements + Phases 1–3 com evidência; relatório `lab/a2/report/main.pdf` (commit `540be11c0`). Falta: o grupo reescrever por palavras próprias "Why it is dangerous", o parágrafo sobre `@main` e a Conclusion; **entregar** até 17 dez 2026 (PDF + repo link + `ci.yml`). | `lab/a2/notas.md`, `lab/a2/evidence/`, `lab/a2/report/` |
-| A3 Enforce and Integrate | **Feito**: Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) com evidência; política e matriz; Threat Dragon JSON v2 (`lab/threat-model/JuiceShop_Threat_Model_v2.json`, gerado por `make_tm_v2.py`); relatório `lab/a3/report/main.pdf` (12 páginas, revisto por outro agente, linguagem simplificada; commit `8ef6e5f74`). Falta: o grupo reescrever os parágrafos `% DRAFT` por palavras próprias e confirmar a política e a matriz (`% CONFIRM`; se a matriz mudar, voltar a correr `make_tm_v2.py`); screenshots `lab/a3/evidence/p1-8-code-scanning.png` (Security → Code scanning) e `p3-1-threat-dragon-v2.png` (Francisco, Reload antes de gravar), que entram sozinhos no PDF; confirmar se o PDF é individual; **entregar** até 4 jan 2027 (PDF + repo link + JSON v2). | `lab/a3/notas.md`, `lab/a3/evidence/`, `lab/a3/report/` |
+| A3 Enforce and Integrate | **Quase pronto** (parte técnica feita; relatório ainda é rascunho): Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) com evidência; política e matriz; Threat Dragon JSON v2 (`lab/threat-model/JuiceShop_Threat_Model_v2.json`, gerado por `make_tm_v2.py`); rascunho do relatório `lab/a3/report/main.pdf` (12 páginas, revisto por outro agente, linguagem simplificada; commit `8ef6e5f74`). Falta: o grupo reescrever os 11 parágrafos `% DRAFT` por palavras próprias e confirmar os 3 pontos `% CONFIRM` (política e matriz; se a matriz mudar, voltar a correr `make_tm_v2.py`); screenshots `lab/a3/evidence/p1-8-code-scanning.png` (Security → Code scanning) e `p3-1-threat-dragon-v2.png` (Francisco, Reload antes de gravar), que entram sozinhos no PDF; confirmar com a docente se o PDF é individual; montar `lab/a3/entrega/` (PDF + JSON v2 + link), como no A2; **entregar** até 4 jan 2027 (PDF + repo link + JSON v2). | `lab/a3/notas.md`, `lab/a3/evidence/`, `lab/a3/report/` |
 
 Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1 e do A2) antes de começar, para não voltar ao PDF.
 
