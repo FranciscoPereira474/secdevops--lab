@@ -9,7 +9,7 @@
 |---|---|---|
 | A1 Plan and Protect | **Entregue** (10 dez 2026, commit `6ac655cef`): PDF + JSON do Threat Dragon. | `lab/a1/entrega/`, `lab/a1/notas.md`, `lab/a1/evidence/` |
 | A2 Build and Scan | **Feito**: Requirements + Phases 1–3 com evidência; relatório `lab/a2/report/main.pdf` (commit `540be11c0`). Falta: o grupo reescrever por palavras próprias "Why it is dangerous", o parágrafo sobre `@main` e a Conclusion; **entregar** até 17 dez 2026 (PDF + repo link + `ci.yml`). | `lab/a2/notas.md`, `lab/a2/evidence/`, `lab/a2/report/` |
-| A3 Enforce and Integrate | **Quase pronto** (parte técnica feita; relatório ainda é rascunho): Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) com evidência; política e matriz; Threat Dragon JSON v2 (`lab/threat-model/JuiceShop_Threat_Model_v2.json`, gerado por `make_tm_v2.py`); rascunho do relatório `lab/a3/report/main.pdf` (12 páginas, revisto por outro agente, linguagem simplificada; commit `8ef6e5f74`). Falta: o grupo reescrever os 11 parágrafos `% DRAFT` por palavras próprias e confirmar os 3 pontos `% CONFIRM` (política e matriz; se a matriz mudar, voltar a correr `make_tm_v2.py`); screenshots `lab/a3/evidence/p1-8-code-scanning.png` (Security → Code scanning) e `p3-1-threat-dragon-v2.png` (Francisco, Reload antes de gravar), que entram sozinhos no PDF; confirmar com a docente se o PDF é individual; montar `lab/a3/entrega/` (PDF + JSON v2 + link), como no A2; **entregar** até 4 jan 2027 (PDF + repo link + JSON v2). | `lab/a3/notas.md`, `lab/a3/evidence/`, `lab/a3/report/` |
+| A3 Enforce and Integrate | **Quase pronto** (parte técnica feita; relatório ainda é rascunho): Phase 1 (run `50267531493`) e Phase 2 (runs `50273716605` push, `50273763198` manual) com evidência; política e matriz; Threat Dragon JSON v2 (`lab/threat-model/JuiceShop_Threat_Model_v2.json`, gerado por `make_tm_v2.py`); rascunho do relatório `lab/a3/report/main.pdf` (12 páginas, revisto por outro agente, linguagem simplificada; commit `8ef6e5f74`). Falta: ver a checklist [Falta para o A3](#falta-para-o-a3). | `lab/a3/notas.md`, `lab/a3/evidence/`, `lab/a3/report/` |
 
 Quando chegar o enunciado de um novo assignment: transcrevê-lo para `lab/course/enunciados/aN-enunciado.md` (como o do A1 e do A2) antes de começar, para não voltar ao PDF.
 
@@ -42,6 +42,19 @@ O trabalho é feito em duas máquinas:
 ## Estado do `ci.yml` (fim do A2)
 
 Jobs: `build` (Buildx, exporta `/tmp/juice-shop-image.tar`, artifact `juice-shop-image` ~116 MB) → `container-scan` (`needs: build`, Trivy v0.36.0 da action / Trivy 0.70.0, `CRITICAL,HIGH`, `exit-code: '0'`); em paralelo `sast-scan` (`pip install semgrep`, `semgrep scan --config auto`, sem `--error`) e `sca-scan` (Dependency-Check fixado no SHA de `main` `1e54355a8`, não na tag `1.1.0`, que está desatualizada e ignora `out`/`args`). Versões das actions = as do enunciado (checkout v4.4.0, buildx v3.12.0, build-push v5.4.0, upload v4.6.2, download v4.3.0); dão aviso de Node 20 deprecado.
+
+## Falta para o A3
+
+Entrega: **4 jan 2027, 23:59**: PDF + repo link + Threat Dragon JSON v2.
+
+- [ ] Reescrever por palavras próprias os 11 parágrafos `% DRAFT` de `lab/a3/report/main.tex` (grupo).
+- [ ] Confirmar os 3 pontos `% CONFIRM`: política e classificações da matriz (grupo). Se a matriz mudar, voltar a correr `lab/threat-model/make_tm_v2.py`.
+- [ ] Screenshot `lab/a3/evidence/p1-8-code-scanning.png`: Security → Code scanning no GitHub (alguém com sessão iniciada).
+- [ ] Screenshot `lab/a3/evidence/p3-1-threat-dragon-v2.png`: v2 aberto no Threat Dragon (Francisco; fazer Reload antes de gravar).
+- [ ] Confirmar com a docente se o PDF é individual (o plano diz "one PDF each"; a capa tem os três nomes).
+- [ ] Recompilar o relatório (`latexmk -pdf main.tex` em `lab/a3/report/`, depois `latexmk -c`); os screenshots entram sozinhos.
+- [ ] Montar `lab/a3/entrega/` (PDF + JSON v2 + link do repo), como no A2.
+- [ ] Entregar.
 
 ## Estado do `ci.yml` (fim do A3)
 
