@@ -1,0 +1,48 @@
+# Phase 2 opcao B: Trivy com .trivyignore (CVE-2015-9235), run 50273716605 (push), job container-scan
+# Antes (Phase 1, run 50267531493): Total: 9 (CRITICAL: 9), com jsonwebtoken 0.1.0 e 0.4.0 / CVE-2015-9235
+
+  trivyignores: .trivyignore
+  scan-type: image
+  scan-ref: .
+  vuln-type: os,library
+--
+Found ignorefile '.trivyignore':
+# Accepted exception
+# Reason: jsonwebtoken 0.1.0 and 0.4.0 are vulnerable on purpose: OWASP Juice Shop
+#         needs them for its JWT challenges, so upgrading would remove intended
+...
+Node.js (node-pkg)
+==================
+Total: 7 (CRITICAL: 7)
+
+┌───────────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬───────────────┬─────────────────────────────────────────────────────────────┐
+│          Library          │  Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                            │
+├───────────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼───────────────┼─────────────────────────────────────────────────────────────┤
+│ crypto-js (package.json)  │ CVE-2023-46233  │ CRITICAL │ fixed  │ 3.3.0             │ 4.2.0         │ crypto-js: PBKDF2 1,000 times weaker than specified in 1993 │
+│                           │                 │          │        │                   │               │ and 1.3M times...                                           │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2023-46233                  │
+│                           ├─────────────────┤          │        │                   ├───────────────┼─────────────────────────────────────────────────────────────┤
+│                           │ CVE-2026-71851  │          │        │                   │ 4.0.0         │ crypto-js: crypto-js: Insufficient Entropy in Cryptographic │
+│                           │                 │          │        │                   │               │ Secret Generation via Vulnerable CryptoJS Dependency...     │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-71851                  │
+├───────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼─────────────────────────────────────────────────────────────┤
+│ handlebars (package.json) │ CVE-2026-106445 │          │        │ 4.7.9             │ 4.7.10        │ handlebars: Handlebars: JavaScript Injection via Own        │
+│                           │                 │          │        │                   │               │ Property Check Bypass                                       │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-106445                 │
+│                           ├─────────────────┤          │        │                   │               ├─────────────────────────────────────────────────────────────┤
+│                           │ CVE-2026-106446 │          │        │                   │               │ handlebars: Handlebars: JavaScript Injection via AST Type   │
+│                           │                 │          │        │                   │               │ Confusion in compile (Program.blockParams)                  │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-106446                 │
+├───────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼─────────────────────────────────────────────────────────────┤
+│ lodash (package.json)     │ CVE-2019-10744  │          │        │ 2.4.2             │ 4.17.12       │ nodejs-lodash: prototype pollution in defaultsDeep function │
+│                           │                 │          │        │                   │               │ leading to modifying properties                             │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2019-10744                  │
+├───────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼─────────────────────────────────────────────────────────────┤
+│ proxy-addr (package.json) │ CVE-2026-90711  │          │        │ 2.0.7             │ 2.0.8         │ proxy-addr: proxy-addr vulnerable to IP spoofing via        │
+│                           │                 │          │        │                   │               │ IPv4-mapped IPv6 trust subnet                               │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-90711                  │
+├───────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼─────────────────────────────────────────────────────────────┤
+│ tar (package.json)        │ CVE-2026-59873  │          │        │ 6.2.1             │ 7.5.19        │ tar: node-tar: Denial of Service via crafted gzip bomb      │
+│                           │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-59873                  │
+└───────────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴───────────────┴─────────────────────────────────────────────────────────────┘
+##[error]Process completed with exit code 1.

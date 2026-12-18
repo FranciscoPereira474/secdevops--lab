@@ -1,0 +1,73 @@
+# Phase 2: run 50273763198 (workflow_dispatch, commit f98797004) - 18 dez 2026
+# secret-scan com workflow_dispatch: o gitleaks-action analisa o historico completo (sem --log-opts)
+
+$ gh run view 50273763198
+
+X main CI Pipeline · 50273763198
+Triggered via workflow_dispatch about 4 minutes ago
+
+JOBS
+X sca-scan in 31s (ID 155062404097)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Upload SCA report
+  ✓ Post Checkout repository
+  ✓ Complete job
+X secret-scan in 22s (ID 155062404505)
+  ✓ Set up job
+  ✓ Checkout repository
+  X Run Gitleaks
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ sast-scan in 1m1s (ID 155062404615)
+✓ build in 1m55s (ID 155062404622)
+X container-scan in 30s (ID 155063616167)
+  ✓ Set up job
+  ✓ Checkout repository (for .trivyignore)
+  ✓ Download artifact
+  X Scan image with Trivy (security gate)
+  ✓ Post Scan image with Trivy (security gate)
+  ✓ Post Checkout repository (for .trivyignore)
+  ✓ Complete job
+
+ANNOTATIONS
+sca-scan: .github#2
+
+secret-scan: .github#2
+
+! 🛑 Leaks detected, see job summary for details
+secret-scan: .github#2880
+
+sast-scan: .github#2
+
+! CodeQL Action v3 will be deprecated in December 2026. Please update all occurrences of the CodeQL Action in your workflow files to v4. For more information, see https://github.blog/changelog/2025-10-28-upcoming-deprecation-of-codeql-action-v3/
+sast-scan: .github#10
+
+build: .github#2
+
+container-scan: .github#2
+
+X Process completed with exit code 1.
+container-scan: .github#1489
+
+
+ARTIFACTS
+sca-report
+gitleaks-results.sarif
+juice-shop-image
+
+To see what failed, try: gh run view 50273763198 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50273763198
+
+## secret-scan: inicio e resumo do Gitleaks (lista completa dos findings em p2-3-gitleaks-findings.txt)
+[FranciscoPereira474] is an individual user. No license key is required.
+gitleaks version: 8.24.3
+event type: workflow_dispatch
+gitleaks cmd: gitleaks detect --redact -v --exit-code=2 --report-format=sarif --report-path=results.sarif --log-level=debug
+10:13AM INF 21466 commits scanned.
+10:13AM INF scanned ~72182572 bytes (72.18 MB) in 7.64s
+10:13AM WRN leaks found: 218
+Artifact name is valid!
+Artifact gitleaks-results.sarif.zip successfully finalized. Artifact ID 17215829756

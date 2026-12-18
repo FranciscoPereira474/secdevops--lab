@@ -1,0 +1,95 @@
+# Phase 2: run 50273716605 (push do commit f98797004 'feat: Add secret scanning job and a documented Trivy exception') - 18 dez 2026
+# secret-scan num push: o gitleaks-action so analisa os commits do push (aqui 1 commit, --log-opts=-1)
+
+$ gh run view 50273716605
+
+X main CI Pipeline · 50273716605
+Triggered via push about 4 minutes ago
+
+JOBS
+✓ secret-scan in 11s (ID 155062236854)
+X sca-scan in 30s (ID 155062237289)
+  ✓ Set up job
+  ✓ Build dependency-check/Dependency-Check_Action@1e54355a8b4c8abaa8cc7d0b70aa655a3bb15a6c
+  ✓ Checkout repository
+  X Run OWASP Dependency-Check
+  ✓ Upload SCA report
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ sast-scan in 1m4s (ID 155062237362)
+✓ build in 2m47s (ID 155062237371)
+X container-scan in 17s (ID 155063848818)
+  ✓ Set up job
+  ✓ Checkout repository (for .trivyignore)
+  ✓ Download artifact
+  X Scan image with Trivy (security gate)
+  ✓ Post Scan image with Trivy (security gate)
+  ✓ Post Checkout repository (for .trivyignore)
+  ✓ Complete job
+
+ANNOTATIONS
+secret-scan: .github#2
+
+sca-scan: .github#2
+
+sast-scan: .github#2
+
+! CodeQL Action v3 will be deprecated in December 2026. Please update all occurrences of the CodeQL Action in your workflow files to v4. For more information, see https://github.blog/changelog/2025-10-28-upcoming-deprecation-of-codeql-action-v3/
+sast-scan: .github#10
+
+build: .github#2
+
+container-scan: .github#2
+
+X Process completed with exit code 1.
+container-scan: .github#1485
+
+
+ARTIFACTS
+juice-shop-image
+sca-report
+gitleaks-results.sarif
+
+To see what failed, try: gh run view 50273716605 --log-failed
+View this run on GitHub: https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/50273716605
+
+## secret-scan (Run Gitleaks)
+secret-scan	Run Gitleaks	﻿2026-12-18T10:13:08.0913248Z ##[group]Run gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
+env:
+  GITHUB_TOKEN: ***
+##[endgroup]
+(node:2120) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:2120) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+[FranciscoPereira474] is an individual user. No license key is required.
+gitleaks version: 8.24.3
+Version to install: 8.24.3 (target directory: /tmp/gitleaks-8.24.3)
+Downloading gitleaks from https://github.com/zricethezav/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+[command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /tmp/gitleaks-8.24.3 -f /tmp/gitleaks.tmp
+[command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/secdevops--lab/secdevops--lab --files-from manifest.txt --use-compress-program zstdmt
+Sent 5717371 of 5717371 (100.0%), 33.5 MBs/sec
+event type: push
+gitleaks cmd: gitleaks detect --redact -v --exit-code=2 --report-format=sarif --report-path=results.sarif --log-level=debug --log-opts=-1
+[command]/tmp/gitleaks-8.24.3/gitleaks detect --redact -v --exit-code=2 --report-format=sarif --report-path=results.sarif --log-level=debug --log-opts=-1
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+10:13AM DBG using github.com/wasilibs/go-re2 regex engine
+10:13AM DBG no gitleaks config found in path .gitleaks.toml, using default gitleaks config
+10:13AM DBG executing: /usr/bin/git -C . log -p -U0 -1
+10:13AM DBG SCM platform parsed from host host=github.com platform=github
+10:13AM INF 1 commits scanned.
+10:13AM DBG Note: this number might be smaller than expected due to commits with no additions
+10:13AM INF scanned ~1070 bytes (1.07 KB) in 114ms
+10:13AM INF no leaks found
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+Uploaded bytes 6788
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact zip is 44a913aa1edec7c93915e8fb724b5ffef9b768d15e8ff0fdb04b141d3c1fe126
+Finalizing artifact upload
+Artifact gitleaks-results.sarif.zip successfully finalized. Artifact ID 17214914948
+✅ No leaks detected
