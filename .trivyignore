@@ -1,0 +1,7 @@
+# Accepted exception
+# Reason: jsonwebtoken 0.1.0 and 0.4.0 are vulnerable on purpose: OWASP Juice Shop
+#         needs them for its JWT challenges, so upgrading would remove intended
+#         training content. Accepted only for this lab environment, never in production.
+# Owner: LES2026 lab group (Francisco Pereira, Lucas Caetano, Tiago Mendes)
+# Review date: 2027-01-15
+CVE-2015-9235
