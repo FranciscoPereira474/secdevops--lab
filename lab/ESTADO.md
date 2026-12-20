@@ -1,7 +1,7 @@
 # Estado do lab (passagem entre chats)
 
 > Ler no início de cada chat novo, depois do `CLAUDE.md`. Atualizar no fim de cada assignment.
-> Última atualização: 20 dez 2026, A3 pronto para entregar (relatório revisto, pasta de entrega e zip feitos; falta push e submeter).
+> Última atualização: 20 dez 2026, A3 pronto para entregar (relatório revisto, pasta de entrega e zip feitos e no GitHub; falta só submeter o zip).
 
 ## Onde estamos
 
@@ -53,7 +53,7 @@ Entrega: **4 jan 2027, 23:59**: PDF + repo link + Threat Dragon JSON v2.
 - [x] Screenshot `lab/a3/evidence/p3-1-threat-dragon-v2.png`: diálogo da T3 no v2 aberto no Threat Dragon (20 dez, Francisco; o v2 carrega sem erros).
 - [x] PDF é **de grupo** (confirmado pelo Francisco a 20 dez): a capa mantém os três nomes.
 - [x] Relatório recompilado (13 páginas).
-- [x] `lab/a3/entrega/` montada (PDF + JSON v2 + `submissao.txt`); zip `lab/a3/LES2026_Tutorial10_Exercise3.zip` (não versionado).
+- [x] `lab/a3/entrega/` montada (PDF + JSON v2 + `submissao.txt`); zip `lab/a3/entrega.zip` (versionado; é este o ficheiro a submeter).
 - [ ] Entregar.
 
 ## Estado do `ci.yml` (fim do A3)
