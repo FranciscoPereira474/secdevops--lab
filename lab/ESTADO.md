@@ -1,7 +1,7 @@
 # Estado do lab (passagem entre chats)
 
 > Ler no início de cada chat novo, depois do `CLAUDE.md`. Atualizar no fim de cada assignment.
-> Última atualização: 18 dez 2026, A3 quase pronto (parte técnica feita, rascunho do relatório commitado; falta o grupo fechar o relatório, os screenshots e a entrega).
+> Última atualização: 20 dez 2026, A3 pronto para entregar (relatório revisto, pasta de entrega e zip feitos; falta push e submeter).
 
 ## Onde estamos
 
@@ -47,13 +47,13 @@ Jobs: `build` (Buildx, exporta `/tmp/juice-shop-image.tar`, artifact `juice-shop
 
 Entrega: **4 jan 2027, 23:59**: PDF + repo link + Threat Dragon JSON v2.
 
-- [ ] Reescrever por palavras próprias os 11 parágrafos `% DRAFT` de `lab/a3/report/main.tex` (grupo).
-- [ ] Confirmar os 3 pontos `% CONFIRM`: política e classificações da matriz (grupo). Se a matriz mudar, voltar a correr `lab/threat-model/make_tm_v2.py`.
+- [x] Relatório revisto pelo Francisco (20 dez): marcas `% DRAFT`/`% CONFIRM` retiradas, Phase 1 e 2 ajustadas, secção References.
+- [x] Política e matriz confirmadas (classificações mantidas; T3 com a lacuna dos workflows alterados sem review; JSON v2 gerado de novo).
 - [x] Screenshot `lab/a3/evidence/p1-8-code-scanning.png`: Security → Code scanning no GitHub (20 dez, Francisco).
 - [x] Screenshot `lab/a3/evidence/p3-1-threat-dragon-v2.png`: diálogo da T3 no v2 aberto no Threat Dragon (20 dez, Francisco; o v2 carrega sem erros).
 - [x] PDF é **de grupo** (confirmado pelo Francisco a 20 dez): a capa mantém os três nomes.
-- [ ] Recompilar o relatório (`latexmk -pdf main.tex` em `lab/a3/report/`, depois `latexmk -c`); os screenshots entram sozinhos.
-- [ ] Montar `lab/a3/entrega/` (PDF + JSON v2 + link do repo), como no A2.
+- [x] Relatório recompilado (13 páginas).
+- [x] `lab/a3/entrega/` montada (PDF + JSON v2 + `submissao.txt`); zip `lab/a3/LES2026_Tutorial10_Exercise3.zip` (não versionado).
 - [ ] Entregar.
 
 ## Estado do `ci.yml` (fim do A3)

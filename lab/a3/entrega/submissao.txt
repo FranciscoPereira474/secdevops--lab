@@ -1,0 +1,12 @@
+LES 2026 - Tutorial 10 - Exercise 3 (Security Gates)
+
+Repository:     https://github.com/FranciscoPereira474/secdevops--lab
+ci.yml:         https://github.com/FranciscoPereira474/secdevops--lab/blob/main/.github/workflows/ci.yml
+.trivyignore:   https://github.com/FranciscoPereira474/secdevops--lab/blob/main/.trivyignore
+Threat model:   JuiceShop_Threat_Model_v2.json (also in lab/threat-model/ in the repository)
+
+Workflow runs (https://github.com/FranciscoPereira474/secdevops--lab/actions/runs/<ID>):
+  Phase 1 (rejected by allow-list)  50136775876  push               commit 2f800619b
+  Phase 1                           50267531493  workflow_dispatch  commit 8b1eaa738
+  Phase 2                           50273716605  push               commit f98797004
+  Phase 2 (Gitleaks full history)   50273763198  workflow_dispatch  commit f98797004

@@ -23,7 +23,7 @@ V2 = {
     "Poisoned pipeline execution / untrusted actions": dict(
         impl="Every action pinned to a full commit SHA; repository allow-list of actions with SHA pinning required; workflow-level permissions contents: read, with extra permissions only per job (security-events: write and actions: read for the SARIF upload).",
         evid="Runs 50136775876 and 50138067023 ended in startup_failure because github/codeql-action/upload-sarif was not yet allowed. The statement's aquasecurity/trivy-action@0.28.0 tag no longer exists after the March 2026 supply-chain attack on Trivy; SHA pinning kept the pipeline on a known, pinned commit (v0.36.0, the one already used in A2).",
-        gap="pip install semgrep has no version pin; the Dependency-Check action runs the owasp/dependency-check-action:latest image; several actions still target the deprecated Node.js 20 and CodeQL Action v3 is scheduled for deprecation in December 2026.",
+        gap="main is not protected, so anyone with write access can change a workflow file (for example add a run step or request broader permissions) without review; pip install semgrep has no version pin; the Dependency-Check action runs the owasp/dependency-check-action:latest image; several actions still target the deprecated Node.js 20 and CodeQL Action v3 is scheduled for deprecation in December 2026.",
         cov="Partly covered"),
     "Unpinned or tampered container image": dict(
         impl="The image is built by our own pipeline from the Dockerfile and scanned by Trivy as a security gate (CRITICAL vulnerabilities with a fix fail the job).",
@@ -95,7 +95,7 @@ model["summary"]["description"] = (
     "Status follows the A3 traceability matrix: Mitigated only when Covered."
 )
 
-with open(dst, "w", encoding="utf-8", newline="\r\n") as f:
+with open(dst, "w", encoding="utf-8", newline="\n") as f:
     json.dump(model, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print("ok", dst)
