@@ -49,9 +49,9 @@ Entrega: **4 jan 2027, 23:59**: PDF + repo link + Threat Dragon JSON v2.
 
 - [ ] Reescrever por palavras próprias os 11 parágrafos `% DRAFT` de `lab/a3/report/main.tex` (grupo).
 - [ ] Confirmar os 3 pontos `% CONFIRM`: política e classificações da matriz (grupo). Se a matriz mudar, voltar a correr `lab/threat-model/make_tm_v2.py`.
-- [ ] Screenshot `lab/a3/evidence/p1-8-code-scanning.png`: Security → Code scanning no GitHub (alguém com sessão iniciada).
-- [ ] Screenshot `lab/a3/evidence/p3-1-threat-dragon-v2.png`: v2 aberto no Threat Dragon (Francisco; fazer Reload antes de gravar).
-- [ ] Confirmar com a docente se o PDF é individual (o plano diz "one PDF each"; a capa tem os três nomes).
+- [x] Screenshot `lab/a3/evidence/p1-8-code-scanning.png`: Security → Code scanning no GitHub (20 dez, Francisco).
+- [x] Screenshot `lab/a3/evidence/p3-1-threat-dragon-v2.png`: diálogo da T3 no v2 aberto no Threat Dragon (20 dez, Francisco; o v2 carrega sem erros).
+- [x] PDF é **de grupo** (confirmado pelo Francisco a 20 dez): a capa mantém os três nomes.
 - [ ] Recompilar o relatório (`latexmk -pdf main.tex` em `lab/a3/report/`, depois `latexmk -c`); os screenshots entram sozinhos.
 - [ ] Montar `lab/a3/entrega/` (PDF + JSON v2 + link do repo), como no A2.
 - [ ] Entregar.
